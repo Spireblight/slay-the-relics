@@ -24,6 +24,16 @@ RELIC_TRACKERS_DIR = MOD_DIR / "src" / "RelicStats" / "Relics"
 
 RARITY_ORDER = ("Starter", "Common", "Uncommon", "Rare", "Shop", "Event", "Ancient", "None")
 VALID_STATES = ("implemented", "not implemented", "rejected")
+STATUS_DISPLAY = {
+    "implemented": "✅ implemented",
+    "not implemented": "⬜ not implemented",
+    "rejected": "🚫 rejected",
+}
+
+
+def parse_status(cell: str) -> str | None:
+    normalized = re.sub(r"^[^a-z]+", "", cell.strip().lower())
+    return normalized if normalized in VALID_STATES else None
 
 
 def extract_msbuild_prop(props_file: Path, prop_name: str) -> str | None:
@@ -263,9 +273,9 @@ def load_previous_rows(output_path: Path) -> dict[str, tuple[str, str]]:
         entry_id = cells[1].strip("`").strip()
         if not entry_id or entry_id == "ID" or set(entry_id) <= {"-", ":"}:
             continue
-        status = cells[4].lower()
+        status = parse_status(cells[4])
         note = cells[6]
-        if status in VALID_STATES:
+        if status is not None:
             previous[entry_id] = (status, note)
     return previous
 
@@ -311,17 +321,17 @@ def build_markdown(
         "```",
         "",
         "States:",
-        "- `implemented`: Auto-detected from `sts2-mod/SlayTheRelicsExporter/src/RelicStats/Relics/*.cs`.",
-        "- `not implemented`: Not yet tracked by a relic stat implementation.",
-        "- `rejected`: Intentionally skipped/excluded. Changing `not implemented` to `rejected` (and adding any `Notes`) in the table below is preserved across script runs.",
+        f"- {STATUS_DISPLAY['implemented']}: Auto-detected from `sts2-mod/SlayTheRelicsExporter/src/RelicStats/Relics/*.cs`.",
+        f"- {STATUS_DISPLAY['not implemented']}: Not yet tracked by a relic stat implementation.",
+        f"- {STATUS_DISPLAY['rejected']}: Intentionally skipped/excluded. Changing the status cell to `rejected` or `{STATUS_DISPLAY['rejected']}` (and adding any `Notes`) is preserved across script runs.",
         "",
         "## Summary",
         "",
         "| Status | Count | Share |",
         "| --- | ---: | ---: |",
-        f"| implemented | {counts['implemented']} | {pct(counts['implemented'])} |",
-        f"| not implemented | {counts['not implemented']} | {pct(counts['not implemented'])} |",
-        f"| rejected | {counts['rejected']} | {pct(counts['rejected'])} |",
+        f"| {STATUS_DISPLAY['implemented']} | {counts['implemented']} | {pct(counts['implemented'])} |",
+        f"| {STATUS_DISPLAY['not implemented']} | {counts['not implemented']} | {pct(counts['not implemented'])} |",
+        f"| {STATUS_DISPLAY['rejected']} | {counts['rejected']} | {pct(counts['rejected'])} |",
         f"| **Total** | **{total}** | **100.0%** |",
         "",
         "## By Rarity",
@@ -363,7 +373,7 @@ def build_markdown(
                     f"`{row['entry']}`",
                     escape_cell(row["rarity"]),
                     escape_cell(row["pool"]),
-                    row["status"],
+                    STATUS_DISPLAY[row["status"]],
                     tracker_cell,
                     escape_cell(row["notes"]),
                 ]
