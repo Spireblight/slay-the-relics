@@ -16,6 +16,7 @@ public enum RelicStatKind
     ShopDiscount,
     WhiteBeast,
     CardList,
+    SealOfGold,
 }
 
 public sealed record RelicStatDefinition(
@@ -101,6 +102,63 @@ public static class RelicStatIds
     public const string Whetstone = "WHETSTONE";
     public const string WhiteBeastStatue = "WHITE_BEAST_STATUE";
     public const string WingedBoots = "WINGED_BOOTS";
+
+    // Additional tracked relics
+    public const string BathRobes = "BATH_ROBES";
+    public const string BathTowel = "BATH_TOWEL";
+    public const string BeatingRemnant = "BEATING_REMNANT";
+    public const string BoneFlute = "BONE_FLUTE";
+    public const string BookOfFiveRings = "BOOK_OF_FIVE_RINGS";
+    public const string BookRepairKnife = "BOOK_REPAIR_KNIFE";
+    public const string ChosenCheese = "CHOSEN_CHEESE";
+    public const string DaughterOfTheWind = "DAUGHTER_OF_THE_WIND";
+    public const string DemonTongue = "DEMON_TONGUE";
+    public const string DragonFruit = "DRAGON_FRUIT";
+    public const string Fertilizer = "FERTILIZER";
+    public const string FestivePopper = "FESTIVE_POPPER";
+    public const string FishingRod = "FISHING_ROD";
+    public const string ForgottenSoul = "FORGOTTEN_SOUL";
+    public const string GalacticDust = "GALACTIC_DUST";
+    public const string GamePiece = "GAME_PIECE";
+    public const string IntimidatingHelmet = "INTIMIDATING_HELMET";
+    public const string IronClub = "IRON_CLUB";
+    public const string IvoryTile = "IVORY_TILE";
+    public const string JossPaper = "JOSS_PAPER";
+    public const string Kusarigama = "KUSARIGAMA";
+    public const string LeafyPoultice = "LEAFY_POULTICE";
+    public const string LostWisp = "LOST_WISP";
+    public const string Metronome = "METRONOME";
+    public const string MightyWings = "MIGHTY_WINGS";
+    public const string MiniRegent = "MINI_REGENT";
+    public const string MrStruggles = "MR_STRUGGLES";
+    public const string NeowsTalisman = "NEOWS_TALISMAN";
+    public const string ObsidianVice = "OBSIDIAN_VICE";
+    public const string PaelsBlood = "PAELS_BLOOD";
+    public const string PaelsLegion = "PAELS_LEGION";
+    public const string PaelsTears = "PAELS_TEARS";
+    public const string ParryingShield = "PARRYING_SHIELD";
+    public const string Pendulum = "PENDULUM";
+    public const string Permafrost = "PERMAFROST";
+    public const string Planisphere = "PLANISPHERE";
+    public const string PollinousCore = "POLLINOUS_CORE";
+    public const string Pomander = "POMANDER";
+    public const string Regalite = "REGALITE";
+    public const string RingOfTheDrake = "RING_OF_THE_DRAKE";
+    public const string RippleBasin = "RIPPLE_BASIN";
+    public const string Sai = "SAI";
+    public const string SandCastle = "SAND_CASTLE";
+    public const string ScreamingFlagon = "SCREAMING_FLAGON";
+    public const string SealOfGold = "SEAL_OF_GOLD";
+    public const string StoneHumidifier = "STONE_HUMIDIFIER";
+    public const string Storyteller = "STORYTELLER";
+    public const string ToastyMittens = "TOASTY_MITTENS";
+    public const string TuningFork = "TUNING_FORK";
+    public const string Twine = "TWINE";
+    public const string Vambrace = "VAMBRACE";
+    public const string WarHammer = "WAR_HAMMER";
+    public const string WhiteStar = "WHITE_STAR";
+    public const string WhittlingKnife = "WHITTLING_KNIFE";
+    public const string YummyCookie = "YUMMY_COOKIE";
 
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
@@ -190,6 +248,67 @@ public static class RelicStatIds
             [Astrolabe] = new(Astrolabe, RelicStatKind.CardList, "Cards obtained: "),
             [Whetstone] = new(Whetstone, RelicStatKind.CardList, "Cards upgraded: "),
             [WarPaint] = new(WarPaint, RelicStatKind.CardList, "Cards upgraded: "),
+
+            // Additional healing, Max HP & damage
+            [BathRobes] = new(BathRobes, RelicStatKind.SingleInt, "HP healed: "),
+            [BathTowel] = new(BathTowel, RelicStatKind.SingleInt, "HP healed: "),
+            [BookOfFiveRings] = new(BookOfFiveRings, RelicStatKind.SingleInt, "HP healed: "),
+            [BookRepairKnife] = new(BookRepairKnife, RelicStatKind.SingleInt, "HP healed: "),
+            [DemonTongue] = new(DemonTongue, RelicStatKind.SingleInt, "HP healed: "),
+            [Planisphere] = new(Planisphere, RelicStatKind.SingleInt, "HP healed: "),
+            [ChosenCheese] = new(ChosenCheese, RelicStatKind.SingleInt, "Max HP gained: "),
+            [DragonFruit] = new(DragonFruit, RelicStatKind.SingleInt, "Max HP gained: "),
+            [StoneHumidifier] = new(StoneHumidifier, RelicStatKind.SingleInt, "Max HP gained: "),
+            [BeatingRemnant] = new(BeatingRemnant, RelicStatKind.CombatExtendedInt, "Damage prevented: "),
+            [FestivePopper] = new(FestivePopper, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [ForgottenSoul] = new(ForgottenSoul, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [Kusarigama] = new(Kusarigama, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [LostWisp] = new(LostWisp, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [Metronome] = new(Metronome, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [MrStruggles] = new(MrStruggles, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [ObsidianVice] = new(ObsidianVice, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [ParryingShield] = new(ParryingShield, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+            [ScreamingFlagon] = new(ScreamingFlagon, RelicStatKind.CombatExtendedInt, "Damage dealt: "),
+
+            // Additional block & energy
+            [BoneFlute] = new(BoneFlute, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [DaughterOfTheWind] = new(DaughterOfTheWind, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [GalacticDust] = new(GalacticDust, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [IntimidatingHelmet] = new(IntimidatingHelmet, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [PaelsLegion] = new(PaelsLegion, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [Permafrost] = new(Permafrost, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [Regalite] = new(Regalite, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [RippleBasin] = new(RippleBasin, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [Sai] = new(Sai, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [TuningFork] = new(TuningFork, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [Twine] = new(Twine, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [Vambrace] = new(Vambrace, RelicStatKind.CombatExtendedInt, "Block gained: "),
+            [IvoryTile] = new(IvoryTile, RelicStatKind.CombatExtendedInt, "Energy gained: "),
+            [PaelsTears] = new(PaelsTears, RelicStatKind.CombatExtendedInt, "Energy gained: "),
+            [SealOfGold] = new(SealOfGold, RelicStatKind.SealOfGold, ""),
+
+            // Additional draw, powers, rewards & cards
+            [GamePiece] = new(GamePiece, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [IronClub] = new(IronClub, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [JossPaper] = new(JossPaper, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [PaelsBlood] = new(PaelsBlood, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [Pendulum] = new(Pendulum, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [PollinousCore] = new(PollinousCore, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [RingOfTheDrake] = new(RingOfTheDrake, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [Fertilizer] = new(Fertilizer, RelicStatKind.CombatExtendedInt, "Strength gained: "),
+            [MightyWings] = new(MightyWings, RelicStatKind.CombatExtendedInt, "Strength gained: "),
+            [MiniRegent] = new(MiniRegent, RelicStatKind.CombatExtendedInt, "Strength gained: "),
+            [ToastyMittens] = new(ToastyMittens, RelicStatKind.CombatExtendedInt, "Strength gained: "),
+            [Storyteller] = new(Storyteller, RelicStatKind.CombatExtendedInt, "Aim gained: "),
+            [WhittlingKnife] = new(WhittlingKnife, RelicStatKind.CombatExtendedInt, "Aim gained: "),
+            [WhiteStar] = new(WhiteStar, RelicStatKind.SingleInt, "Extra card rewards: "),
+            [LeafyPoultice] = new(LeafyPoultice, RelicStatKind.CardList, "Cards obtained: "),
+            [FishingRod] = new(FishingRod, RelicStatKind.CardList, "Cards upgraded: "),
+            [NeowsTalisman] = new(NeowsTalisman, RelicStatKind.CardList, "Cards upgraded: "),
+            [Pomander] = new(Pomander, RelicStatKind.CardList, "Cards upgraded: "),
+            [SandCastle] = new(SandCastle, RelicStatKind.CardList, "Cards upgraded: "),
+            [WarHammer] = new(WarHammer, RelicStatKind.CardList, "Cards upgraded: "),
+            [YummyCookie] = new(YummyCookie, RelicStatKind.CardList, "Cards upgraded: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

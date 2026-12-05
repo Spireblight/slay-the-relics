@@ -41,6 +41,10 @@ public static class HandDrawAttributor
             remainingExtra -= granted;
             if (key == RelicStatIds.BagOfPreparation ||
                 key == RelicStatIds.RingOfTheSnake ||
+                key == RelicStatIds.RingOfTheDrake ||
+                key == RelicStatIds.PaelsBlood ||
+                key == RelicStatIds.Pendulum ||
+                key == RelicStatIds.PollinousCore ||
                 key == RelicStatIds.Pocketwatch)
             {
                 result[key] = result.GetValueOrDefault(key) + granted;

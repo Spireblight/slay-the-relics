@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Gold;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -216,6 +217,34 @@ internal static class EngineObservers
 
                 RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
                     tracker.OnGoldGained(owner, model, gained, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.LoseGold), new[] { typeof(decimal), typeof(Player), typeof(GoldLossType) })]
+    private static class PlayerCmdLoseGoldObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Player player, out (AbstractModel Source, int Before)? __state)
+        {
+            var source = ActiveModelStack.ResolveActiveModel(null);
+            __state = source != null && RunManager.Instance.IsInProgress
+                ? (source, player.Gold)
+                : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Player player, (AbstractModel Source, int Before)? __state, ref Task __result)
+        {
+            if (__state == null) return;
+            var (source, before) = __state.Value;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                int lost = Math.Max(0, before - player.Gold);
+                if (lost <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnGoldLost(owner, model, lost, RelicStatsManager.ActiveRunStore));
             });
         }
     }
@@ -589,6 +618,45 @@ internal static class EngineObservers
                     if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
                     {
                         tracker.OnModifiedOrbPassiveTriggerCount(owner, relic, orb, RelicStatsManager.ActiveRunStore);
+                    }
+                }
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterModifyingBlockAmount), new[]
+    {
+        typeof(ICombatState),
+        typeof(decimal),
+        typeof(CardModel),
+        typeof(CardPlay),
+        typeof(IEnumerable<AbstractModel>),
+    })]
+    private static class HookAfterModifyingBlockAmountObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(
+            decimal modifiedBlock,
+            CardModel? cardSource,
+            CardPlay? cardPlay,
+            IEnumerable<AbstractModel> modifiers,
+            ref Task __result)
+        {
+            if (!RunManager.Instance.IsInProgress)
+                return;
+
+            var relicModifiers = modifiers.OfType<RelicModel>().ToList();
+            if (relicModifiers.Count == 0)
+                return;
+
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                foreach (var relic in relicModifiers)
+                {
+                    var owner = RelicStatsManager.TryGetRelicOwner(relic);
+                    if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+                    {
+                        tracker.OnModifiedBlockAmount(owner, relic, modifiedBlock, cardSource, cardPlay, RelicStatsManager.ActiveRunStore);
                     }
                 }
             });

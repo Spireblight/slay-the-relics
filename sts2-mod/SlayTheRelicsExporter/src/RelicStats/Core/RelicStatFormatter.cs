@@ -55,6 +55,7 @@ public static class RelicStatFormatter
             RelicStatKind.ShopDiscount => FormatShopDiscount(record.Amount, ownedRelicEntries),
             RelicStatKind.WhiteBeast => $"{def.Label}{BlueDecimal(record.WhiteBeast?.ExpectedExtraPotions ?? 0.0)}",
             RelicStatKind.CardList => FormatCardList(def.Label, record.Cards),
+            RelicStatKind.SealOfGold => FormatSealOfGold(record.Amount, record.SecondaryAmount, totalCombats, totalTurns),
             _ => "",
         };
     }
@@ -73,6 +74,16 @@ public static class RelicStatFormatter
         return $"Cards drawn: {Blue(cardsDrawn)}\n" +
                $"Energy gained: {Blue(energyGained)}\n" +
                $"Cards per combat: {BlueDecimal(cardsPerCombat)}\n" +
+               $"Energy per combat: {BlueDecimal(energyPerCombat)}";
+    }
+
+    private static string FormatSealOfGold(int energyGained, int goldLost, int totalCombats, int totalTurns)
+    {
+        double energyPerTurn = (double)energyGained / totalTurns;
+        double energyPerCombat = (double)energyGained / totalCombats;
+        return $"Energy gained: {Blue(energyGained)}\n" +
+               $"Gold lost: {Blue(goldLost)}\n" +
+               $"Energy per turn: {BlueDecimal(energyPerTurn)}\n" +
                $"Energy per combat: {BlueDecimal(energyPerCombat)}";
     }
 

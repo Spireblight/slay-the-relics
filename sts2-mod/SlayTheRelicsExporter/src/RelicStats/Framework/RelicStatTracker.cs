@@ -59,6 +59,7 @@ internal abstract class RelicStatTracker
     public virtual void OnHealed(Player owner, AbstractModel sourceModel, Creature target, int hpGained, RunRelicStatsStore store) { }
     public virtual void OnMaxHpGained(Player owner, AbstractModel sourceModel, Creature target, int maxHpGained, RunRelicStatsStore store) { }
     public virtual void OnGoldGained(Player owner, AbstractModel sourceModel, int goldGained, RunRelicStatsStore store) { }
+    public virtual void OnGoldLost(Player owner, AbstractModel sourceModel, int goldLost, RunRelicStatsStore store) { }
     public virtual void OnEnergyGained(Player owner, AbstractModel sourceModel, int energyGained, RunRelicStatsStore store) { }
     public virtual void OnCardsDrawn(Player owner, AbstractModel sourceModel, int cardCount, RunRelicStatsStore store) { }
     public virtual void OnPowerApplied(Player owner, AbstractModel sourceModel, PowerModel power, int amount, RunRelicStatsStore store) { }
@@ -73,6 +74,7 @@ internal abstract class RelicStatTracker
     public virtual void OnModifiedRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedRestSiteHealRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedOrbPassiveTriggerCount(Player owner, RelicModel relic, OrbModel orb, RunRelicStatsStore store) { }
+    public virtual void OnModifiedBlockAmount(Player owner, RelicModel relic, decimal modifiedBlock, CardModel? cardSource, CardPlay? cardPlay, RunRelicStatsStore store) { }
     public virtual void OnShopItemPurchased(Player owner, int goldSaved, RunRelicStatsStore store) { }
 
     public virtual string FormatStats(

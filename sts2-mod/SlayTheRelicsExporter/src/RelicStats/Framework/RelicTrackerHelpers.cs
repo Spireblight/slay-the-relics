@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Models;
@@ -86,6 +87,32 @@ internal abstract class BlockRelicStat<TRelic> : RelicStatTracker<TRelic> where 
         if (blockGained > 0)
         {
             store.IncrementAmount(owner.NetId, StorageKey, blockGained);
+        }
+    }
+}
+
+internal abstract class BlockDoublerRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.CombatExtendedInt;
+    public override string Label => "Block gained: ";
+
+    protected abstract bool ShouldRecord(CardModel? cardSource, CardPlay? cardPlay);
+
+    public override void OnModifiedBlockAmount(
+        Player owner,
+        RelicModel relic,
+        decimal modifiedBlock,
+        CardModel? cardSource,
+        CardPlay? cardPlay,
+        RunRelicStatsStore store)
+    {
+        if (modifiedBlock <= 0m || !ShouldRecord(cardSource, cardPlay))
+            return;
+
+        int extra = (int)Math.Floor(modifiedBlock) - (int)Math.Floor(modifiedBlock / 2m);
+        if (extra > 0)
+        {
+            store.IncrementAmount(owner.NetId, StorageKey, extra);
         }
     }
 }

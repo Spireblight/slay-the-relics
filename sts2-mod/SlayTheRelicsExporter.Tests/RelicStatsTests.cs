@@ -11,11 +11,11 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly72Relics_AndRejectsSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly127Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(72, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(127, RelicStatIds.AllTrackedEntries.Count);
 
-        // Matched, renamed, Fake*, and LuckyFysh
+        // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BlackBlood));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.TheBoot));
@@ -29,8 +29,20 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeSneckoEye));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeVenerableTeaSet));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.LuckyFysh));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FestivePopper));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.SealOfGold));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BeatingRemnant));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Vambrace));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsLegion));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.RingOfTheDrake));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.WhiteStar));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Storyteller));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.LeafyPoultice));
 
-        // STS1-only relics skipped
+        // Rejected static stat relics and STS1-only relics skipped
+        Assert.False(RelicStatIds.IsTracked("ANCHOR"));
+        Assert.False(RelicStatIds.IsTracked("VAJRA"));
+        Assert.False(RelicStatIds.IsTracked("LANTERN"));
         Assert.False(RelicStatIds.IsTracked("DEAD_BRANCH"));
         Assert.False(RelicStatIds.IsTracked("TORII"));
         Assert.False(RelicStatIds.IsTracked("CERAMIC_FISH"));
@@ -273,6 +285,58 @@ public class RelicStatsTests
         // Deck exhaustion: only 6 cards drawn -> extra = 1 -> Snecko consumes 1, Ring gets 0.
         var exhausted = HandDrawAttributor.AttributeExtraDraw(5, modifiers, actualDrawn: 6);
         Assert.Empty(exhausted);
+    }
+
+    [Fact]
+    public void HandDrawAttributor_AttributesNewHandDrawRelics()
+    {
+        var modifiers = new List<(string Key, int Delta)>
+        {
+            (RelicStatIds.RingOfTheDrake, 2),
+            (RelicStatIds.PaelsBlood, 1),
+            (RelicStatIds.Pendulum, 1),
+            (RelicStatIds.PollinousCore, 1),
+        };
+
+        var attributed = HandDrawAttributor.AttributeExtraDraw(5, modifiers, actualDrawn: 9);
+        Assert.Equal(2, attributed[RelicStatIds.RingOfTheDrake]);
+        Assert.Equal(1, attributed[RelicStatIds.PaelsBlood]);
+        Assert.Equal(1, attributed[RelicStatIds.Pendulum]);
+        Assert.False(attributed.ContainsKey(RelicStatIds.PollinousCore));
+    }
+
+    [Fact]
+    public void Formatter_SealOfGold_FormatsEnergyGoldLostAndAverages()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        store.RecordRelicObtained(1UL, RelicStatIds.SealOfGold);
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+        store.IncrementAmount(1UL, RelicStatIds.SealOfGold, 9);
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.SealOfGold, 27);
+
+        var owned = new HashSet<string> { RelicStatIds.SealOfGold };
+        Assert.Equal(
+            "Energy gained: [blue]9[/blue]\nGold lost: [blue]27[/blue]\nEnergy per turn: [blue]0.75[/blue]\nEnergy per combat: [blue]2.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.SealOfGold, owned));
+    }
+
+    [Fact]
+    public void RingOfTheDrake_TracksIndependentlyFromRingOfTheSnake()
+    {
+        var store = new RunRelicStatsStore();
+        store.RecordRelicObtained(1UL, RelicStatIds.RingOfTheSnake);
+        store.IncrementAmount(1UL, RelicStatIds.RingOfTheSnake, 12);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.RingOfTheDrake);
+        store.IncrementAmount(1UL, RelicStatIds.RingOfTheDrake, 4);
+
+        var p = store.GetOrCreatePlayer(1UL);
+        var owned = new HashSet<string> { RelicStatIds.RingOfTheSnake, RelicStatIds.RingOfTheDrake };
+        Assert.Equal(12, p.Relics[RelicStatIds.RingOfTheSnake].Amount);
+        Assert.Equal(4, p.Relics[RelicStatIds.RingOfTheDrake].Amount);
+        Assert.StartsWith("Cards drawn: [blue]4[/blue]", RelicStatFormatter.Format(p, RelicStatIds.RingOfTheDrake, owned));
     }
 
     [Fact]
