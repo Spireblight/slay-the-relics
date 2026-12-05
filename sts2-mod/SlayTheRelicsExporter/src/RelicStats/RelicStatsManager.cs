@@ -2,18 +2,24 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Saves.Managers;
 using SlayTheRelicsExporter.RelicStats.Core;
 
 namespace SlayTheRelicsExporter.RelicStats;
@@ -32,10 +38,35 @@ internal sealed class RunHistoryRelicContext
     }
 }
 
+internal sealed class CachedRunHistoryStats
+{
+    public RunRelicStatsStore? Store { get; }
+
+    public CachedRunHistoryStats(RunRelicStatsStore? store)
+    {
+        Store = store;
+    }
+}
+
 internal static class RelicStatsManager
 {
     private static readonly FieldInfo? RelicOwnerField =
         AccessTools.Field(typeof(RelicModel), "_owner");
+
+    private static readonly FieldInfo? NRunHistoryHistoryField =
+        AccessTools.Field(typeof(NRunHistory), "_history");
+
+    private static readonly FieldInfo? NRunHistorySelectedPlayerIconField =
+        AccessTools.Field(typeof(NRunHistory), "_selectedPlayerIcon");
+
+    private static readonly FieldInfo? SaveManagerRunHistoryField =
+        AccessTools.Field(typeof(SaveManager), "_runHistorySaveManager");
+
+    private static readonly FieldInfo? RunHistorySaveStoreField =
+        AccessTools.Field(typeof(RunHistorySaveManager), "_saveStore");
+
+    private static readonly PropertyInfo? RunHistoryPathProp =
+        AccessTools.Property(typeof(RunHistorySaveManager), "HistoryPath");
 
     private static readonly FieldInfo? HoverTipTitleField =
         FindBackingField(typeof(HoverTip), "Title");
@@ -47,11 +78,17 @@ internal static class RelicStatsManager
         FindBackingField(typeof(HoverTip), "Id");
 
     private static readonly ConditionalWeakTable<SerializableRun, RunRelicStatsStore> StagedSaveStores = new();
-    private static readonly ConditionalWeakTable<RunHistory, RunRelicStatsStore> RunHistoryStores = new();
+    private static readonly ConditionalWeakTable<RunHistory, CachedRunHistoryStats> RunHistoryStores = new();
     private static readonly ConditionalWeakTable<RelicModel, RunHistoryRelicContext> RunHistoryRelicContexts = new();
 
     private static RunRelicStatsStore _activeRunStore = new();
+    private static WeakReference<NRunHistory>? _activeRunHistoryScreen;
     private static RunHistory? _currentDisplayedRunHistory;
+    private static RunHistoryPlayer? _currentDisplayedRunHistoryPlayer;
+    private static string? _sessionHistoryDir;
+    private static CancellationTokenSource? _preloadCts;
+    private static RunHistory? _preloadHistory;
+    private static Task? _preloadTask;
 
     public static RunRelicStatsStore ActiveRunStore => _activeRunStore;
 
@@ -136,23 +173,240 @@ internal static class RelicStatsManager
 
     public static void StageLoadedRunHistory(RunHistory history, JsonElement? statsElement)
     {
-        if (statsElement == null) return;
-        var store = RunRelicStatsStore.FromJsonElement(statsElement.Value);
-        RunHistoryStores.AddOrUpdate(history, store);
+        var store = statsElement != null ? RunRelicStatsStore.FromJsonElement(statsElement.Value) : null;
+        RunHistoryStores.AddOrUpdate(history, new CachedRunHistoryStats(store));
+    }
+
+    public static void SetActiveRunHistoryScreen(NRunHistory? screen)
+    {
+        _activeRunHistoryScreen = screen != null ? new WeakReference<NRunHistory>(screen) : null;
+        if (screen != null)
+        {
+            _sessionHistoryDir = TryResolveHistoryDirPath();
+        }
+    }
+
+    public static void ClearActiveRunHistoryScreen(NRunHistory screen)
+    {
+        if (_activeRunHistoryScreen != null &&
+            _activeRunHistoryScreen.TryGetTarget(out var current) &&
+            ReferenceEquals(current, screen))
+        {
+            CancelPreload();
+            _activeRunHistoryScreen = null;
+            _currentDisplayedRunHistory = null;
+            _currentDisplayedRunHistoryPlayer = null;
+            _sessionHistoryDir = null;
+        }
     }
 
     public static void SetCurrentDisplayedRunHistory(RunHistory? history)
     {
         _currentDisplayedRunHistory = history;
+        _currentDisplayedRunHistoryPlayer = null;
+        CancelPreload();
+
+        if (history != null && !RunHistoryStores.TryGetValue(history, out _))
+        {
+            StartOffThreadPreload(history);
+        }
+    }
+
+    public static void SetCurrentDisplayedRunHistoryPlayer(RunHistoryPlayer? player)
+    {
+        _currentDisplayedRunHistoryPlayer = player;
+    }
+
+    private static string? TryResolveHistoryDirPath()
+    {
+        try
+        {
+            string scopedUserPath = SaveManager.Instance.GetProfileScopedPath(
+                Path.Combine(UserDataPathProvider.SavesDir, "history"));
+            return ProjectSettings.GlobalizePath(scopedUserPath);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SlayTheRelicsExporter] Could not resolve run history directory: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static void CancelPreload()
+    {
+        var cts = _preloadCts;
+        _preloadCts = null;
+        _preloadHistory = null;
+        _preloadTask = null;
+        if (cts != null)
+        {
+            try
+            {
+                cts.Cancel();
+            }
+            catch
+            {
+                // Ignore cancellation exceptions
+            }
+        }
+    }
+
+    private static void StartOffThreadPreload(RunHistory history)
+    {
+        CancelPreload();
+
+        string? historyDir = _sessionHistoryDir ?? TryResolveHistoryDirPath();
+        if (string.IsNullOrEmpty(historyDir))
+            return;
+
+        string fullPath = Path.Combine(historyDir, $"{history.StartTime}.run");
+        var cts = new CancellationTokenSource();
+        var ct = cts.Token;
+        _preloadCts = cts;
+        _preloadHistory = history;
+        _preloadTask = Task.Run(() => PreloadRunHistoryStatsWorkerAsync(history, fullPath, ct), ct);
+    }
+
+    private static async Task PreloadRunHistoryStatsWorkerAsync(RunHistory history, string fullPath, CancellationToken ct)
+    {
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            if (!File.Exists(fullPath))
+            {
+                RunHistoryStores.AddOrUpdate(history, new CachedRunHistoryStats(null));
+                return;
+            }
+
+            byte[] bytes = await File.ReadAllBytesAsync(fullPath, ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+
+            var statsEl = SaveJsonInjector.ExtractRelicStats(bytes);
+            var store = statsEl != null ? RunRelicStatsStore.FromJsonElement(statsEl.Value) : null;
+            RunHistoryStores.AddOrUpdate(history, new CachedRunHistoryStats(store));
+        }
+        catch (OperationCanceledException)
+        {
+            // Rapid run flip or Run History closed; discard silently.
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SlayTheRelicsExporter] Failed to preload relic stats from {Path.GetFileName(fullPath)}: {ex.Message}");
+        }
+    }
+
+    internal static JsonElement? TryReadRunHistoryStats(RunHistorySaveManager manager, string fileName)
+    {
+        try
+        {
+            var saveStore = RunHistorySaveStoreField?.GetValue(manager) as ISaveStore;
+            string? historyPath = RunHistoryPathProp?.GetValue(manager) as string;
+            if (saveStore == null || string.IsNullOrEmpty(historyPath))
+                return null;
+
+            string filePath = Path.Combine(historyPath, fileName);
+            if (!saveStore.FileExists(filePath))
+                return null;
+
+            string? raw = saveStore.ReadFile(filePath);
+            return string.IsNullOrWhiteSpace(raw) ? null : SaveJsonInjector.ExtractRelicStats(raw);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[SlayTheRelicsExporter] Failed to extract relic stats from run history {fileName}: {ex.Message}");
+            return null;
+        }
+    }
+
+    private static RunRelicStatsStore? GetOrLoadRunHistoryStore(RunHistory history)
+    {
+        if (RunHistoryStores.TryGetValue(history, out var cached))
+            return cached.Store;
+
+        if (!ReferenceEquals(_preloadHistory, history) || _preloadTask == null)
+        {
+            StartOffThreadPreload(history);
+        }
+
+        if (ReferenceEquals(_preloadHistory, history) && _preloadTask != null)
+        {
+            try
+            {
+                _preloadTask.Wait(50);
+            }
+            catch (AggregateException)
+            {
+                // Logged/ignored by worker
+            }
+            catch (OperationCanceledException)
+            {
+                // Ignored
+            }
+
+            if (RunHistoryStores.TryGetValue(history, out cached))
+                return cached.Store;
+
+            return null;
+        }
+
+        // Fallback safety net only if globalized history directory could not be resolved
+        RunRelicStatsStore? loaded = null;
+        if (SaveManagerRunHistoryField?.GetValue(SaveManager.Instance) is RunHistorySaveManager historyManager)
+        {
+            var statsEl = TryReadRunHistoryStats(historyManager, $"{history.StartTime}.run");
+            if (statsEl != null)
+            {
+                loaded = RunRelicStatsStore.FromJsonElement(statsEl.Value);
+            }
+        }
+
+        RunHistoryStores.AddOrUpdate(history, new CachedRunHistoryStats(loaded));
+        return loaded;
+    }
+
+    private static RunHistory? GetActiveDisplayedRunHistory()
+    {
+        if (_activeRunHistoryScreen != null &&
+            _activeRunHistoryScreen.TryGetTarget(out var screen) &&
+            GodotObject.IsInstanceValid(screen) &&
+            screen.IsVisibleInTree() &&
+            NRunHistoryHistoryField?.GetValue(screen) is RunHistory liveHistory)
+        {
+            return liveHistory;
+        }
+
+        return _currentDisplayedRunHistory;
+    }
+
+    private static RunHistoryPlayer? GetActiveDisplayedRunHistoryPlayer(RunHistory history, RelicModel relic)
+    {
+        var owner = TryGetRelicOwner(relic);
+        if (owner != null)
+        {
+            var match = history.Players.FirstOrDefault(p => p.Id == owner.NetId);
+            if (match != null) return match;
+        }
+
+        if (_activeRunHistoryScreen != null &&
+            _activeRunHistoryScreen.TryGetTarget(out var screen) &&
+            GodotObject.IsInstanceValid(screen) &&
+            NRunHistorySelectedPlayerIconField?.GetValue(screen) is NRunHistoryPlayerIcon icon &&
+            icon.Player != null &&
+            history.Players.Contains(icon.Player))
+        {
+            return icon.Player;
+        }
+
+        if (_currentDisplayedRunHistoryPlayer != null && history.Players.Contains(_currentDisplayedRunHistoryPlayer))
+            return _currentDisplayedRunHistoryPlayer;
+
+        return history.Players.Count == 1 ? history.Players[0] : null;
     }
 
     public static void RegisterRunHistoryRelics(Player player, IEnumerable<RelicModel> relics)
     {
-        RunRelicStatsStore? store = null;
-        if (_currentDisplayedRunHistory != null)
-        {
-            RunHistoryStores.TryGetValue(_currentDisplayedRunHistory, out store);
-        }
+        var history = GetActiveDisplayedRunHistory();
+        var store = history != null ? GetOrLoadRunHistoryStore(history) : null;
 
         var list = relics.ToList();
         var ownedEntries = new HashSet<string>(list.Select(r => r.Id.Entry), StringComparer.Ordinal);
@@ -268,19 +522,23 @@ internal static class RelicStatsManager
 
             if (RunHistoryRelicContexts.TryGetValue(relic, out var ctx))
             {
-                if (ctx.Store == null)
-                    return null;
+                return FormatHistoryStatsHoverTip(entry, ctx.Store, ctx.PlayerId, ctx.OwnedRelicEntries);
+            }
 
-                if (!ctx.Store.TryGetPlayer(ctx.PlayerId, out var playerData) || playerData == null)
+            var history = GetActiveDisplayedRunHistory();
+            if (history != null)
+            {
+                var store = GetOrLoadRunHistoryStore(history);
+                var historyPlayer = GetActiveDisplayedRunHistoryPlayer(history, relic);
+                if (store != null &&
+                    historyPlayer != null &&
+                    historyPlayer.Relics.Any(r => string.Equals(r.Id?.Entry, entry, StringComparison.Ordinal)))
                 {
-                    return CreateHoverTip(entry, RelicStatFormatter.UnknownStatsText);
+                    var ownedEntries = new HashSet<string>(
+                        historyPlayer.Relics.Select(r => r.Id?.Entry).OfType<string>(),
+                        StringComparer.Ordinal);
+                    return FormatHistoryStatsHoverTip(entry, store, historyPlayer.Id, ownedEntries);
                 }
-
-                string text = RelicStatFormatter.Format(playerData, entry, ctx.OwnedRelicEntries, missingRecordMeansUnknown: true);
-                if (string.IsNullOrEmpty(text))
-                    return null;
-
-                return CreateHoverTip(entry, text);
             }
 
             return null;
@@ -290,6 +548,22 @@ internal static class RelicStatsManager
             Log.Warn($"[SlayTheRelicsExporter] Failed to build relic stats HoverTip for {relic.Id}: {ex.Message}");
             return null;
         }
+    }
+
+    private static IHoverTip? FormatHistoryStatsHoverTip(
+        string relicEntry,
+        RunRelicStatsStore? store,
+        ulong playerId,
+        IReadOnlySet<string> ownedEntries)
+    {
+        if (store == null)
+            return null;
+
+        if (!store.TryGetPlayer(playerId, out var playerData) || playerData == null)
+            return CreateHoverTip(relicEntry, RelicStatFormatter.UnknownStatsText);
+
+        string text = RelicStatFormatter.Format(playerData, relicEntry, ownedEntries, missingRecordMeansUnknown: true);
+        return string.IsNullOrEmpty(text) ? null : CreateHoverTip(relicEntry, text);
     }
 
     private static IHoverTip? CreateHoverTip(string relicEntry, string description)

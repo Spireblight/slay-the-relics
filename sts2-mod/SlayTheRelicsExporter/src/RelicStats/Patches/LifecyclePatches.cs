@@ -208,9 +208,6 @@ internal static class LifecyclePatches
     [HarmonyPatch(typeof(RunHistorySaveManager))]
     private static class RunHistorySaveManagerPatches
     {
-        private static readonly FieldInfo? SaveStoreField = AccessTools.Field(typeof(RunHistorySaveManager), "_saveStore");
-        private static readonly PropertyInfo? HistoryPathProp = AccessTools.Property(typeof(RunHistorySaveManager), "HistoryPath");
-
         [HarmonyPrefix]
         [HarmonyPatch("SaveHistoryInternal", new[] { typeof(string), typeof(string) })]
         private static void SaveHistoryInternalPrefix(ref string content)
@@ -233,28 +230,8 @@ internal static class LifecyclePatches
             if (!__result.Success || __result.SaveData == null)
                 return;
 
-            try
-            {
-                var saveStore = SaveStoreField?.GetValue(__instance) as ISaveStore;
-                string? historyPath = HistoryPathProp?.GetValue(__instance) as string;
-                if (saveStore == null || string.IsNullOrEmpty(historyPath))
-                    return;
-
-                string filePath = Path.Combine(historyPath, fileName);
-                if (!saveStore.FileExists(filePath))
-                    return;
-
-                string? raw = saveStore.ReadFile(filePath);
-                if (string.IsNullOrWhiteSpace(raw))
-                    return;
-
-                var statsEl = SaveJsonInjector.ExtractRelicStats(raw);
-                RelicStatsManager.StageLoadedRunHistory(__result.SaveData, statsEl);
-            }
-            catch (Exception ex)
-            {
-                Log.Warn($"[SlayTheRelicsExporter] Failed to extract relic stats from run history {fileName}: {ex.Message}");
-            }
+            var statsEl = RelicStatsManager.TryReadRunHistoryStats(__instance, fileName);
+            RelicStatsManager.StageLoadedRunHistory(__result.SaveData, statsEl);
         }
     }
 
@@ -262,9 +239,43 @@ internal static class LifecyclePatches
     private static class NRunHistoryDisplayRunPatch
     {
         [HarmonyPrefix]
-        private static void Prefix(RunHistory history)
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(NRunHistory __instance, RunHistory history)
         {
+            RelicStatsManager.SetActiveRunHistoryScreen(__instance);
             RelicStatsManager.SetCurrentDisplayedRunHistory(history);
+        }
+    }
+
+    [HarmonyPatch(typeof(NRunHistory), "SelectPlayer", new[] { typeof(NRunHistoryPlayerIcon) })]
+    private static class NRunHistorySelectPlayerPatch
+    {
+        [HarmonyPrefix]
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(NRunHistoryPlayerIcon playerIcon)
+        {
+            RelicStatsManager.SetCurrentDisplayedRunHistoryPlayer(playerIcon?.Player);
+        }
+    }
+
+    [HarmonyPatch(typeof(NRunHistory), nameof(NRunHistory.OnSubmenuOpened))]
+    private static class NRunHistorySubmenuOpenedPatch
+    {
+        [HarmonyPrefix]
+        [HarmonyPriority(Priority.First)]
+        private static void Prefix(NRunHistory __instance)
+        {
+            RelicStatsManager.SetActiveRunHistoryScreen(__instance);
+        }
+    }
+
+    [HarmonyPatch(typeof(NRunHistory), "OnSubmenuHidden")]
+    private static class NRunHistorySubmenuHiddenPatch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(NRunHistory __instance)
+        {
+            RelicStatsManager.ClearActiveRunHistoryScreen(__instance);
         }
     }
 
@@ -272,6 +283,7 @@ internal static class LifecyclePatches
     private static class NRelicHistoryLoadRelicsPatch
     {
         private static readonly FieldInfo? RelicsContainerField = AccessTools.Field(typeof(NRelicHistory), "_relicsContainer");
+        private static readonly FieldInfo? HolderModelField = AccessTools.Field(typeof(NRelicBasicHolder), "_model");
 
         [HarmonyPostfix]
         private static void Postfix(NRelicHistory __instance, Player player)
@@ -282,9 +294,13 @@ internal static class LifecyclePatches
             var models = new List<RelicModel>();
             foreach (var holder in container.GetChildren().OfType<NRelicBasicHolder>())
             {
-                if (holder.Relic?.Model != null)
+                if (holder.IsQueuedForDeletion())
+                    continue;
+
+                var model = holder.Relic?.Model ?? HolderModelField?.GetValue(holder) as RelicModel;
+                if (model != null)
                 {
-                    models.Add(holder.Relic.Model);
+                    models.Add(model);
                 }
             }
             RelicStatsManager.RegisterRunHistoryRelics(player, models);

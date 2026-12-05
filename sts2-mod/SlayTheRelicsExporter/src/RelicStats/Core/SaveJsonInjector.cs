@@ -1,5 +1,7 @@
 // Derived in part from StsRelicStats (MIT License, Copyright (c) 2020 ForgottenArbiter). See LICENSE-RelicStats.
 
+using System;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -13,6 +15,12 @@ public static class SaveJsonInjector
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         WriteIndented = true,
     };
+
+    private static readonly byte[] RelicStatsPropertyNameUtf8 =
+        Encoding.UTF8.GetBytes(RunRelicStatsStore.JsonFieldName);
+
+    private static readonly byte[] RelicStatsKeyTokenUtf8 =
+        Encoding.UTF8.GetBytes($"\"{RunRelicStatsStore.JsonFieldName}\"");
 
     public static string InjectRelicStats(string json, JsonObject relicStatsNode)
     {
@@ -39,15 +47,55 @@ public static class SaveJsonInjector
         if (string.IsNullOrWhiteSpace(json))
             return null;
 
+        if (!json.Contains($"\"{RunRelicStatsStore.JsonFieldName}\"", StringComparison.Ordinal))
+            return null;
+
+        return ExtractRelicStats(Encoding.UTF8.GetBytes(json));
+    }
+
+    public static JsonElement? ExtractRelicStats(ReadOnlySpan<byte> utf8Json)
+    {
+        if (utf8Json.IsEmpty || utf8Json.IndexOf(RelicStatsKeyTokenUtf8) < 0)
+            return null;
+
+        if (utf8Json.Length >= 3 &&
+            utf8Json[0] == 0xEF &&
+            utf8Json[1] == 0xBB &&
+            utf8Json[2] == 0xBF)
+        {
+            utf8Json = utf8Json.Slice(3);
+        }
+
         try
         {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            var reader = new Utf8JsonReader(utf8Json, new JsonReaderOptions
+            {
+                CommentHandling = JsonCommentHandling.Skip,
+                AllowTrailingCommas = true,
+            });
+
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject)
                 return null;
 
-            if (doc.RootElement.TryGetProperty(RunRelicStatsStore.JsonFieldName, out var statsEl))
+            while (reader.Read())
             {
-                return statsEl.Clone();
+                if (reader.TokenType == JsonTokenType.EndObject)
+                    return null;
+
+                if (reader.TokenType != JsonTokenType.PropertyName)
+                    continue;
+
+                bool isTarget = reader.ValueTextEquals(RelicStatsPropertyNameUtf8);
+                if (!reader.Read())
+                    return null;
+
+                if (isTarget)
+                {
+                    using var doc = JsonDocument.ParseValue(ref reader);
+                    return doc.RootElement.Clone();
+                }
+
+                reader.Skip();
             }
 
             return null;

@@ -325,4 +325,63 @@ public class RelicStatsTests
         await AsyncTaskTracker.WrapTask(completed, () => committed = scope.IntAccum);
         Assert.Equal(15, committed);
     }
+
+    [Fact]
+    public void ExtractRelicStats_Utf8Bytes_ExtractsTopLevelAndSkipsLargeFields()
+    {
+        const string json = """
+        {
+          "map_point_history": [[{ "rooms": [], "player_stats": [{"current_hp": 50}] }]],
+          "players": [{ "id": 1, "relics": [] }],
+          "relic_stats": {
+            "version": 1,
+            "players": {
+              "1": {
+                "battle_count": 3,
+                "turn_count": 9,
+                "relics": {
+                  "BURNING_BLOOD": { "amount": 18 }
+                }
+              }
+            }
+          }
+        }
+        """;
+
+        var extracted = SaveJsonInjector.ExtractRelicStats(System.Text.Encoding.UTF8.GetBytes(json));
+        Assert.NotNull(extracted);
+        var restored = RunRelicStatsStore.FromJsonElement(extracted!.Value);
+        Assert.Equal(18, restored.GetOrCreatePlayer(1UL).Relics[RelicStatIds.BurningBlood].Amount);
+    }
+
+    [Fact]
+    public void ExtractRelicStats_Utf8WithBom_ExtractsCorrectly()
+    {
+        const string json = """{"start_time":123,"relic_stats":{"version":1,"players":{"1":{"battle_count":1,"turn_count":2,"relics":{"VAJRA":{"amount":0}}}}}}""";
+        var payload = System.Text.Encoding.UTF8.GetBytes(json);
+        var withBom = new byte[3 + payload.Length];
+        withBom[0] = 0xEF;
+        withBom[1] = 0xBB;
+        withBom[2] = 0xBF;
+        payload.CopyTo(withBom, 3);
+
+        var extracted = SaveJsonInjector.ExtractRelicStats(withBom);
+        Assert.NotNull(extracted);
+        var restored = RunRelicStatsStore.FromJsonElement(extracted!.Value);
+        Assert.Equal(2, restored.GetOrCreatePlayer(1UL).TurnCount);
+    }
+
+    [Fact]
+    public void ExtractRelicStats_Utf8WithoutStatsKey_ReturnsNull()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes("""{"start_time":123,"players":[{"id":1}]}""");
+        Assert.Null(SaveJsonInjector.ExtractRelicStats(bytes));
+    }
+
+    [Fact]
+    public void ExtractRelicStats_NestedRelicStatsKeyOnly_ReturnsNull()
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes("""{"outer":{"relic_stats":{"version":1}}}""");
+        Assert.Null(SaveJsonInjector.ExtractRelicStats(bytes));
+    }
 }
