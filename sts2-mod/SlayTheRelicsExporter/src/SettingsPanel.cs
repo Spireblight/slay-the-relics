@@ -6,6 +6,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.Screens.ModdingScreen;
+using SlayTheRelicsExporter.Popups;
 
 namespace SlayTheRelicsExporter;
 
@@ -22,6 +23,7 @@ public class SettingsPanel
     private readonly Label _delayValueLabel;
     private readonly Button _twitchButton;
     private readonly Label _statusLabel;
+    private readonly CheckBox _relicStatsCheckBox;
     private readonly VBoxContainer _devModeBox;
     private readonly CheckBox _devModeCheckBox;
     private readonly Label _devModeDesc;
@@ -40,7 +42,7 @@ public class SettingsPanel
         };
         _root.SetPosition(new Vector2(25, 114));
         _root.SetSize(new Vector2(610, 370));
-        _root.AddThemeConstantOverride("separation", 10);
+        _root.AddThemeConstantOverride("separation", 8);
 
         Font? regularFont = null;
         Font? boldFont = null;
@@ -161,6 +163,30 @@ public class SettingsPanel
         delayBox.AddChild(delayDesc);
         _root.AddChild(delayBox);
 
+        var relicStatsBox = new VBoxContainer();
+        relicStatsBox.AddThemeConstantOverride("separation", 2);
+
+        _relicStatsCheckBox = new CheckBox
+        {
+            Text = "Enable Built-in Relic Stats",
+        };
+        _relicStatsCheckBox.AddThemeFontSizeOverride("font_size", 16);
+        _relicStatsCheckBox.AddThemeColorOverride("font_color", new Color(0.9f, 0.9f, 0.9f));
+        if (regularFont != null) _relicStatsCheckBox.AddThemeFontOverride("font", regularFont);
+        _relicStatsCheckBox.Toggled += OnRelicStatsToggled;
+
+        var relicStatsDesc = new Label
+        {
+            Text = "Tracks and displays per-relic stats in tooltips and Run History.",
+        };
+        relicStatsDesc.AddThemeFontSizeOverride("font_size", 13);
+        relicStatsDesc.AddThemeColorOverride("font_color", new Color(0.65f, 0.65f, 0.65f));
+        if (regularFont != null) relicStatsDesc.AddThemeFontOverride("font", regularFont);
+
+        relicStatsBox.AddChild(_relicStatsCheckBox);
+        relicStatsBox.AddChild(relicStatsDesc);
+        _root.AddChild(relicStatsBox);
+
         var twitchRow = new HBoxContainer();
         twitchRow.AddThemeConstantOverride("separation", 14);
 
@@ -210,6 +236,7 @@ public class SettingsPanel
         _root.AddChild(_devModeBox);
 
         SlayTheRelicsExporterMod.AuthStatusChanged += OnAuthStatusChanged;
+        SlayTheRelicsExporterMod.SettingsChanged += OnSettingsChanged;
         _root.TreeExited += OnTreeExited;
 
         Refresh();
@@ -249,6 +276,17 @@ public class SettingsPanel
         });
     }
 
+    private void OnRelicStatsToggled(bool toggledOn)
+    {
+        var config = SlayTheRelicsExporterMod.CurrentConfig;
+        if (config == null) return;
+
+        config.EnableRelicStats = toggledOn;
+        config.MarkPopupSeen(FeaturePopupIds.BuiltInRelicStats);
+        config.Save();
+        SlayTheRelicsExporterMod.NotifySettingsChanged();
+    }
+
     private void OnDevModeToggled(bool toggledOn)
     {
         SlayTheRelicsExporterMod.SetDevMode(toggledOn);
@@ -260,9 +298,15 @@ public class SettingsPanel
         Callable.From(Refresh).CallDeferred();
     }
 
+    private void OnSettingsChanged()
+    {
+        Callable.From(Refresh).CallDeferred();
+    }
+
     private void OnTreeExited()
     {
         SlayTheRelicsExporterMod.AuthStatusChanged -= OnAuthStatusChanged;
+        SlayTheRelicsExporterMod.SettingsChanged -= OnSettingsChanged;
     }
 
     public void Refresh()
@@ -276,6 +320,7 @@ public class SettingsPanel
             _pollValueLabel.Text = $"{config.PollIntervalMs} ms";
             _delaySlider.SetValueNoSignal(config.Delay);
             _delayValueLabel.Text = $"{config.Delay} ms";
+            _relicStatsCheckBox.SetPressedNoSignal(config.EnableRelicStats);
         }
 
         _devModeBox.Visible = Config.DevConfigExists;

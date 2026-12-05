@@ -26,6 +26,13 @@ public class SlayTheRelicsExporterMod
     public static bool IsAuthenticating => _isAuthenticating;
     public static bool IsDevMode => _config?.IsDevConfig == true;
     public static event Action? AuthStatusChanged;
+    public static event Action? SettingsChanged;
+
+    public static void NotifySettingsChanged()
+    {
+        RelicStats.RelicStatsManager.SyncEnabledState();
+        SettingsChanged?.Invoke();
+    }
 
     public static void Initialize()
     {
@@ -39,7 +46,8 @@ public class SlayTheRelicsExporterMod
 
             var harmony = new Harmony("com.spireblight.slaytherelicsexporter");
             harmony.PatchAll();
-            RelicTrackerRegistry.Initialize(harmony);
+            RelicTrackerRegistry.Initialize();
+            RelicStats.RelicStatsManager.SyncEnabledState();
 
             if (!_config.IsAuthenticated)
             {
@@ -85,6 +93,7 @@ public class SlayTheRelicsExporterMod
         }
 
         AuthStatusChanged?.Invoke();
+        NotifySettingsChanged();
     }
 
     public static async Task<bool> AuthenticateAsync()

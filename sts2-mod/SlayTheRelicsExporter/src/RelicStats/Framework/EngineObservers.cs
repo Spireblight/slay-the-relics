@@ -39,7 +39,7 @@ internal static class EngineObservers
         [HarmonyPostfix]
         private static void Postfix(PlayerChoiceContext __instance, AbstractModel model)
         {
-            if (RunManager.Instance.IsInProgress && RelicTrackerRegistry.HasModelType(model.GetType()))
+            if (RelicStatsManager.IsTrackingActive && RelicTrackerRegistry.HasModelType(model.GetType()))
             {
                 ActiveModelStack.Push(__instance, model);
             }
@@ -82,7 +82,7 @@ internal static class EngineObservers
     {
         [HarmonyPrefix]
         private static void Prefix(PlayerChoiceContext? choiceContext, out AbstractModel? __state) =>
-            __state = ActiveModelStack.ResolveActiveModel(choiceContext);
+            __state = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(choiceContext) : null;
 
         [HarmonyPostfix]
         private static void Postfix(AbstractModel? __state, ref Task<IEnumerable<DamageResult>> __result)
@@ -91,6 +91,7 @@ internal static class EngineObservers
             var source = __state;
             __result = AsyncTaskTracker.WrapTask(__result, results =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int total = 0;
                 foreach (var r in results)
                 {
@@ -119,7 +120,7 @@ internal static class EngineObservers
     {
         [HarmonyPrefix]
         private static void Prefix(out AbstractModel? __state) =>
-            __state = ActiveModelStack.ResolveActiveModel(null);
+            __state = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
 
         [HarmonyPostfix]
         private static void Postfix(Creature creature, AbstractModel? __state, ref Task<decimal> __result)
@@ -128,6 +129,7 @@ internal static class EngineObservers
             var source = __state;
             __result = AsyncTaskTracker.WrapTask(__result, gained =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int amount = (int)gained;
                 if (amount <= 0) return;
 
@@ -143,8 +145,8 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(Creature creature, out (AbstractModel Source, int Before)? __state)
         {
-            var source = ActiveModelStack.ResolveActiveModel(null);
-            __state = source != null && RunManager.Instance.IsInProgress
+            var source = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
+            __state = source != null
                 ? (source, creature.CurrentHp)
                 : null;
         }
@@ -156,6 +158,7 @@ internal static class EngineObservers
             var (source, before) = __state.Value;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int gained = Math.Max(0, creature.CurrentHp - before);
                 if (gained <= 0) return;
 
@@ -171,8 +174,8 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(Creature creature, out (AbstractModel Source, int Before)? __state)
         {
-            var source = ActiveModelStack.ResolveActiveModel(null);
-            __state = source != null && RunManager.Instance.IsInProgress
+            var source = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
+            __state = source != null
                 ? (source, creature.MaxHp)
                 : null;
         }
@@ -184,6 +187,7 @@ internal static class EngineObservers
             var (source, before) = __state.Value;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int gained = Math.Max(0, creature.MaxHp - before);
                 if (gained <= 0) return;
 
@@ -199,8 +203,8 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(Player player, out (AbstractModel Source, int Before)? __state)
         {
-            var source = ActiveModelStack.ResolveActiveModel(null);
-            __state = source != null && RunManager.Instance.IsInProgress
+            var source = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
+            __state = source != null
                 ? (source, player.Gold)
                 : null;
         }
@@ -212,6 +216,7 @@ internal static class EngineObservers
             var (source, before) = __state.Value;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int gained = Math.Max(0, player.Gold - before);
                 if (gained <= 0) return;
 
@@ -227,8 +232,8 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(Player player, out (AbstractModel Source, int Before)? __state)
         {
-            var source = ActiveModelStack.ResolveActiveModel(null);
-            __state = source != null && RunManager.Instance.IsInProgress
+            var source = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
+            __state = source != null
                 ? (source, player.Gold)
                 : null;
         }
@@ -240,6 +245,7 @@ internal static class EngineObservers
             var (source, before) = __state.Value;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int lost = Math.Max(0, before - player.Gold);
                 if (lost <= 0) return;
 
@@ -255,7 +261,7 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(Player player, out (AbstractModel Source, int EnergyBefore)? __state)
         {
-            var source = ActiveModelStack.ResolveActiveModel(null);
+            var source = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
             if (source == null || player.PlayerCombatState == null)
             {
                 __state = null;
@@ -271,6 +277,7 @@ internal static class EngineObservers
             var (source, before) = __state.Value;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int gained = Math.Max(0, (player.PlayerCombatState?.Energy ?? before) - before);
                 if (gained <= 0) return;
 
@@ -296,6 +303,12 @@ internal static class EngineObservers
             bool fromHandDraw,
             out (AbstractModel? Source, HandDrawTurnContext? TurnHandDraw) __state)
         {
+            if (!RelicStatsManager.IsTrackingActive)
+            {
+                __state = (null, null);
+                return;
+            }
+
             var source = ActiveModelStack.ResolveActiveModel(choiceContext);
             var turnHandDraw = fromHandDraw ? AsyncTaskTracker.ActiveHandDraw : null;
             if (turnHandDraw != null && turnHandDraw.PlayerId != player.NetId)
@@ -316,6 +329,9 @@ internal static class EngineObservers
             var (source, turnHandDraw) = __state;
             __result = AsyncTaskTracker.WrapTask(__result, drawnCards =>
             {
+                if (!RelicStatsManager.IsTrackingActive)
+                    return;
+
                 int actualDrawn = drawnCards.Count();
                 if (source != null && actualDrawn > 0)
                 {
@@ -352,7 +368,7 @@ internal static class EngineObservers
     {
         [HarmonyPrefix]
         private static void Prefix(PlayerChoiceContext? choiceContext, out AbstractModel? __state) =>
-            __state = ActiveModelStack.ResolveActiveModel(choiceContext);
+            __state = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(choiceContext) : null;
 
         [HarmonyPostfix]
         private static void Postfix(PowerModel power, decimal amount, AbstractModel? __state, ref Task __result)
@@ -363,6 +379,7 @@ internal static class EngineObservers
             var source = __state;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
                     tracker.OnPowerApplied(owner, model, power, applied, RelicStatsManager.ActiveRunStore));
             });
@@ -381,7 +398,7 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(PlayerChoiceContext? choiceContext, OrbModel orb)
         {
-            if (!RunManager.Instance.IsInProgress || CombatManager.Instance.IsOverOrEnding)
+            if (!RelicStatsManager.IsTrackingActive || CombatManager.Instance.IsOverOrEnding)
                 return;
 
             var source = ActiveModelStack.ResolveActiveModel(choiceContext);
@@ -396,7 +413,7 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(CardModel __instance)
         {
-            if (!RunManager.Instance.IsInProgress)
+            if (!RelicStatsManager.IsTrackingActive)
                 return;
 
             var source = ActiveModelStack.ResolveActiveModel(null);
@@ -416,7 +433,7 @@ internal static class EngineObservers
     {
         [HarmonyPrefix]
         private static void Prefix(out AbstractModel? __state) =>
-            __state = RunManager.Instance.IsInProgress ? ActiveModelStack.ResolveActiveModel(null) : null;
+            __state = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
 
         [HarmonyPostfix]
         private static void Postfix(AbstractModel? __state, ref Task<IEnumerable<CardPileAddResult>> __result)
@@ -425,6 +442,7 @@ internal static class EngineObservers
             var source = __state;
             __result = AsyncTaskTracker.WrapTask(__result, results =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 var titles = results
                     .Where(r => r.success && r.cardAdded != null)
                     .Select(r => r.cardAdded!.Title)
@@ -446,7 +464,7 @@ internal static class EngineObservers
             IEnumerable<CardModel> cards,
             out (AbstractModel Source, List<string> Titles)? __state)
         {
-            var source = RunManager.Instance.IsInProgress ? ActiveModelStack.ResolveActiveModel(null) : null;
+            var source = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
             if (source == null)
             {
                 __state = null;
@@ -473,7 +491,7 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(Player player, out HandDrawTurnContext? __state)
         {
-            __state = RunManager.Instance.IsInProgress
+            __state = RelicStatsManager.IsTrackingActive
                 ? AsyncTaskTracker.PushHandDraw(player.NetId)
                 : null;
         }
@@ -515,7 +533,7 @@ internal static class EngineObservers
             ref decimal __result)
         {
             var handCtx = AsyncTaskTracker.ActiveHandDraw;
-            if (handCtx == null || handCtx.PlayerId != player.NetId || IterateCombatHookListenersMethod == null)
+            if (!RelicStatsManager.IsEnabled || handCtx == null || handCtx.PlayerId != player.NetId || IterateCombatHookListenersMethod == null)
             {
                 modifiers = Array.Empty<AbstractModel>();
                 return true;
@@ -565,7 +583,7 @@ internal static class EngineObservers
         [HarmonyPostfix]
         private static void Postfix(Player player, IEnumerable<AbstractModel> __result)
         {
-            if (!RunManager.Instance.IsInProgress)
+            if (!RelicStatsManager.IsTrackingActive)
                 return;
 
             foreach (var relic in __result.OfType<RelicModel>())
@@ -584,7 +602,7 @@ internal static class EngineObservers
         [HarmonyPostfix]
         private static void Postfix(Player player, IEnumerable<AbstractModel> __result)
         {
-            if (!RunManager.Instance.IsInProgress)
+            if (!RelicStatsManager.IsTrackingActive)
                 return;
 
             foreach (var relic in __result.OfType<RelicModel>())
@@ -603,7 +621,7 @@ internal static class EngineObservers
         [HarmonyPostfix]
         private static void Postfix(OrbModel orb, IEnumerable<AbstractModel> modifiers, ref Task __result)
         {
-            if (!RunManager.Instance.IsInProgress)
+            if (!RelicStatsManager.IsTrackingActive)
                 return;
 
             var relicModifiers = modifiers.OfType<RelicModel>().ToList();
@@ -612,6 +630,7 @@ internal static class EngineObservers
 
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 foreach (var relic in relicModifiers)
                 {
                     var owner = RelicStatsManager.TryGetRelicOwner(relic);
@@ -642,7 +661,7 @@ internal static class EngineObservers
             IEnumerable<AbstractModel> modifiers,
             ref Task __result)
         {
-            if (!RunManager.Instance.IsInProgress)
+            if (!RelicStatsManager.IsTrackingActive)
                 return;
 
             var relicModifiers = modifiers.OfType<RelicModel>().ToList();
@@ -651,6 +670,7 @@ internal static class EngineObservers
 
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 foreach (var relic in relicModifiers)
                 {
                     var owner = RelicStatsManager.TryGetRelicOwner(relic);
@@ -669,7 +689,7 @@ internal static class EngineObservers
         [HarmonyPostfix]
         private static void Postfix(Player player, bool __result)
         {
-            if (__result || !RunManager.Instance.IsInProgress || player.PlayerCombatState == null)
+            if (__result || !RelicStatsManager.IsTrackingActive || player.PlayerCombatState == null)
                 return;
 
             int energyRetained = player.PlayerCombatState.Energy;
@@ -687,12 +707,13 @@ internal static class EngineObservers
         [HarmonyPostfix]
         private static void Postfix(CardPlay cardPlay, ref Task __result)
         {
-            if (!RunManager.Instance.IsInProgress)
+            if (!RelicStatsManager.IsTrackingActive)
                 return;
 
             var player = cardPlay.Card.Owner;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
                     tracker.OnBeforeCardPlayed(player, relic, cardPlay, RelicStatsManager.ActiveRunStore));
             });
@@ -711,7 +732,7 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(CardModel card, out int __state)
         {
-            if (!RunManager.Instance.IsInProgress || card.EnergyCost.Canonical < 0 || card.EnergyCost.CostsX)
+            if (!RelicStatsManager.IsTrackingActive || card.EnergyCost.Canonical < 0 || card.EnergyCost.CostsX)
             {
                 __state = -1;
                 return;
@@ -728,6 +749,7 @@ internal static class EngineObservers
             int preCost = __state;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 int newCost = card.EnergyCost.GetWithModifiers(CostModifiers.Local);
                 var player = card.Owner;
                 RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
@@ -745,7 +767,7 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(MerchantEntry __instance, bool ignoreCost)
         {
-            if (ignoreCost)
+            if (!RelicStatsManager.IsTrackingActive || ignoreCost)
             {
                 CapturedBaseCost.Remove(__instance);
                 return;
@@ -764,7 +786,7 @@ internal static class EngineObservers
         [HarmonyPostfix]
         private static void Postfix(Player player, MerchantEntry itemPurchased, int goldSpent, ref Task __result)
         {
-            if (!RunManager.Instance.IsInProgress) return;
+            if (!RelicStatsManager.IsTrackingActive) return;
             if (player.RunState.CurrentRoom is not MerchantRoom) return;
             if (!MerchantEntryBaseCostCapturePatch.CapturedBaseCost.TryGetValue(itemPurchased, out var box))
                 return;
@@ -777,6 +799,7 @@ internal static class EngineObservers
 
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
+                if (!RelicStatsManager.IsTrackingActive) return;
                 var seenKeys = new HashSet<string>(StringComparer.Ordinal);
                 RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, _) =>
                 {

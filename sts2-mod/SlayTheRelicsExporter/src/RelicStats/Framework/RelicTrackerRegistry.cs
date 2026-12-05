@@ -45,11 +45,17 @@ internal static class RelicTrackerRegistry
     private static readonly HarmonyMethod DeltaAfterModifyingPostfixMethod =
         new(AccessTools.Method(typeof(RelicTrackerRegistry), nameof(DeltaAfterModifyingPostfix)));
 
+    private const string TrackerHarmonyId = "com.spireblight.slaytherelicsexporter.relicstats.trackers";
+
+    private static readonly Harmony TrackerHarmony = new(TrackerHarmonyId);
+    private static readonly object PatchLock = new();
+
     private static bool _initialized;
+    private static bool _patchesApplied;
 
     public static IReadOnlyList<RelicStatTracker> All => AllTrackers;
 
-    public static void Initialize(Harmony harmony)
+    public static void Initialize()
     {
         if (_initialized)
             return;
@@ -68,10 +74,37 @@ internal static class RelicTrackerRegistry
 
             RegisterTracker(tracker);
         }
+    }
 
-        foreach (var tracker in AllTrackers)
+    public static void SetEnabled(bool enabled)
+    {
+        lock (PatchLock)
         {
-            ApplyTrackerPatches(harmony, tracker);
+            if (!_initialized || _patchesApplied == enabled)
+                return;
+
+            if (enabled)
+            {
+                foreach (var tracker in AllTrackers)
+                {
+                    ApplyTrackerPatches(TrackerHarmony, tracker);
+                }
+                _patchesApplied = true;
+            }
+            else
+            {
+                try
+                {
+                    TrackerHarmony.UnpatchAll(TrackerHarmonyId);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"[SlayTheRelicsExporter] Failed to unpatch relic trackers: {ex.Message}");
+                }
+                DeltaTrackersByModifyMethod.Clear();
+                ActiveModelStack.Clear();
+                _patchesApplied = false;
+            }
         }
     }
 
@@ -207,7 +240,7 @@ internal static class RelicTrackerRegistry
 
     private static void ScopedHookPrefix(AbstractModel __instance, out (object Token, AbstractModel Model)? __state)
     {
-        if (!RunManager.Instance.IsInProgress || !HasModelType(__instance.GetType()))
+        if (!RelicStatsManager.IsTrackingActive || !HasModelType(__instance.GetType()))
         {
             __state = null;
             return;
@@ -241,7 +274,7 @@ internal static class RelicTrackerRegistry
         decimal __result,
         MethodBase __originalMethod)
     {
-        if (!DeltaTrackersByModifyMethod.TryGetValue(__originalMethod, out var tracker))
+        if (!RelicStatsManager.IsTrackingActive || !DeltaTrackersByModifyMethod.TryGetValue(__originalMethod, out var tracker))
             return;
 
         int delta = tracker.ComputeDelta(amount, __result);
@@ -252,7 +285,7 @@ internal static class RelicTrackerRegistry
 
     private static void DeltaAfterModifyingPostfix(RelicModel __instance)
     {
-        if (!RunManager.Instance.IsInProgress)
+        if (!RelicStatsManager.IsTrackingActive)
             return;
 
         if (!PendingDeltas.TryGetValue(__instance, out var box) || box.Value <= 0 || box.Tracker == null)

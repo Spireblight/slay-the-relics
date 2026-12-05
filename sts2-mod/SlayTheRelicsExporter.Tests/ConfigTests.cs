@@ -5,6 +5,12 @@ using Xunit;
 
 namespace SlayTheRelicsExporter.Tests;
 
+[CollectionDefinition("StreConfigDir", DisableParallelization = true)]
+public sealed class StreConfigDirCollection
+{
+}
+
+[Collection("StreConfigDir")]
 public class ConfigTests : IDisposable
 {
     private readonly string _tempDir;
@@ -173,5 +179,54 @@ public class ConfigTests : IDisposable
         Assert.Equal(Config.DefaultDevBackendUrl, reloadedDev.BackendUrl);
         Assert.Equal("dev_user", reloadedDev.Channel);
         Assert.Equal("dev_token", reloadedDev.AuthToken);
+    }
+
+    [Fact]
+    public void Load_NoExistingFile_RelicStatsDisabledAndNoPopupsSeen()
+    {
+        var config = Config.Load();
+
+        Assert.False(config.EnableRelicStats);
+        Assert.Empty(config.SeenPopups);
+        Assert.False(config.HasSeenPopup("built_in_relic_stats"));
+    }
+
+    [Fact]
+    public void Save_ThenLoad_RoundTripsRelicStatsAndSeenPopups()
+    {
+        var config = Config.Load();
+        config.EnableRelicStats = true;
+        Assert.True(config.MarkPopupSeen("built_in_relic_stats"));
+        Assert.False(config.MarkPopupSeen("built_in_relic_stats"));
+        config.Save();
+
+        var reloaded = Config.Load();
+
+        Assert.True(reloaded.EnableRelicStats);
+        Assert.True(reloaded.HasSeenPopup("built_in_relic_stats"));
+        Assert.False(reloaded.HasSeenPopup("some_future_popup"));
+    }
+
+    [Fact]
+    public void Load_LegacyOrNullSeenPopups_HandlesGracefully()
+    {
+        var configDir = Path.Combine(_tempDir, "SlayTheRelicsExporter");
+        Directory.CreateDirectory(configDir);
+        var configPath = Path.Combine(configDir, "config.json");
+        File.WriteAllText(configPath, """
+        {
+          "Channel": "test",
+          "AuthToken": "tok",
+          "SeenPopups": null
+        }
+        """);
+
+        var config = Config.Load();
+
+        Assert.False(config.EnableRelicStats);
+        Assert.NotNull(config.SeenPopups);
+        Assert.Empty(config.SeenPopups);
+        Assert.True(config.MarkPopupSeen("built_in_relic_stats"));
+        Assert.True(config.HasSeenPopup("built_in_relic_stats"));
     }
 }

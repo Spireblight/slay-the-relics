@@ -91,6 +91,10 @@ internal static class RelicStatsManager
     private static Task? _preloadTask;
 
     public static RunRelicStatsStore ActiveRunStore => _activeRunStore;
+    public static bool IsEnabled => SlayTheRelicsExporterMod.CurrentConfig?.EnableRelicStats == true;
+    public static bool IsTrackingActive => IsEnabled && RunManager.Instance.IsInProgress;
+
+    public static void SyncEnabledState() => RelicTrackerRegistry.SetEnabled(IsEnabled);
 
     private static FieldInfo? FindBackingField(Type type, string propertyName)
     {
@@ -200,7 +204,7 @@ internal static class RelicStatsManager
         _currentDisplayedRunHistoryPlayer = null;
         CancelPreload();
 
-        if (history != null && !RunHistoryStores.TryGetValue(history, out _))
+        if (IsEnabled && history != null && !RunHistoryStores.TryGetValue(history, out _))
         {
             StartOffThreadPreload(history);
         }
@@ -399,6 +403,8 @@ internal static class RelicStatsManager
 
     public static void RegisterRunHistoryRelics(Player player, IEnumerable<RelicModel> relics)
     {
+        if (!IsEnabled) return;
+
         var history = GetActiveDisplayedRunHistory();
         var store = history != null ? GetOrLoadRunHistoryStore(history) : null;
 
@@ -457,7 +463,7 @@ internal static class RelicStatsManager
     {
         try
         {
-            if (!relic.IsMutable)
+            if (!IsEnabled || !relic.IsMutable)
                 return null;
 
             string entry = relic.Id.Entry;

@@ -55,7 +55,7 @@ internal static class LifecyclePatches
         [HarmonyPrefix]
         private static void Prefix(RelicModel relic, out (object Token, RelicModel Relic)? __state)
         {
-            if (RunManager.Instance.IsInProgress && RelicTrackerRegistry.HasModelType(relic.GetType()))
+            if (RelicStatsManager.IsTrackingActive && RelicTrackerRegistry.HasModelType(relic.GetType()))
             {
                 var token = new object();
                 ActiveModelStack.Push(token, relic);
@@ -78,7 +78,7 @@ internal static class LifecyclePatches
                 {
                     ActiveModelStack.Pop(captured.Value.Token, captured.Value.Relic);
                 }
-                if (RunManager.Instance.IsInProgress)
+                if (RelicStatsManager.IsTrackingActive)
                 {
                     RelicStatsManager.OnRelicObtained(player, obtained);
                 }
@@ -92,7 +92,7 @@ internal static class LifecyclePatches
         [HarmonyPostfix]
         private static void Postfix(CombatState state)
         {
-            if (RunManager.Instance.IsInProgress)
+            if (RelicStatsManager.IsTrackingActive)
             {
                 RelicStatsManager.OnCombatStarted(state.Players);
             }
@@ -105,7 +105,7 @@ internal static class LifecyclePatches
         [HarmonyPrefix]
         private static void Prefix(Player player)
         {
-            if (RunManager.Instance.IsInProgress)
+            if (RelicStatsManager.IsTrackingActive)
             {
                 RelicStatsManager.OnPlayerTurnStarted(player);
             }
@@ -125,6 +125,9 @@ internal static class LifecyclePatches
         [HarmonyPatch(nameof(RunSaveManager.SaveRun), new[] { typeof(SerializableRun), typeof(bool) })]
         private static bool SaveRunPrefix(RunSaveManager __instance, SerializableRun save, bool isMultiplayer, ref Task __result)
         {
+            if (!RelicStatsManager.IsEnabled)
+                return true;
+
             var saveStore = SaveStoreField?.GetValue(__instance) as ISaveStore;
             string? savePath = (isMultiplayer
                 ? CurrentMpRunSavePathProp?.GetValue(__instance)
@@ -234,6 +237,9 @@ internal static class LifecyclePatches
         [HarmonyPatch("SaveHistoryInternal", new[] { typeof(string), typeof(string) })]
         private static void SaveHistoryInternalPrefix(ref string content)
         {
+            if (!RelicStatsManager.IsEnabled)
+                return;
+
             try
             {
                 var statsNode = RelicStatsManager.ActiveRunStore.ToJsonObject();
@@ -249,7 +255,7 @@ internal static class LifecyclePatches
         [HarmonyPatch(nameof(RunHistorySaveManager.LoadHistory), new[] { typeof(string) })]
         private static void LoadHistoryPostfix(RunHistorySaveManager __instance, string fileName, ReadSaveResult<RunHistory> __result)
         {
-            if (!__result.Success || __result.SaveData == null)
+            if (!RelicStatsManager.IsEnabled || !__result.Success || __result.SaveData == null)
                 return;
 
             var statsEl = RelicStatsManager.TryReadRunHistoryStats(__instance, fileName);
@@ -264,6 +270,9 @@ internal static class LifecyclePatches
         [HarmonyPriority(Priority.First)]
         private static void Prefix(NRunHistory __instance, RunHistory history)
         {
+            if (!RelicStatsManager.IsEnabled)
+                return;
+
             RelicStatsManager.SetActiveRunHistoryScreen(__instance);
             RelicStatsManager.SetCurrentDisplayedRunHistory(history);
         }
@@ -310,6 +319,9 @@ internal static class LifecyclePatches
         [HarmonyPostfix]
         private static void Postfix(NRelicHistory __instance, Player player)
         {
+            if (!RelicStatsManager.IsEnabled)
+                return;
+
             if (RelicsContainerField?.GetValue(__instance) is not Control container)
                 return;
 

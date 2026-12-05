@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,6 +14,22 @@ public class Config
     public string BackendUrl { get; set; } = DefaultLiveBackendUrl;
     public string Channel { get; set; } = "";
     public string AuthToken { get; set; } = "";
+    public bool EnableRelicStats { get; set; }
+
+    private HashSet<string> _seenPopups = new(StringComparer.Ordinal);
+    public HashSet<string> SeenPopups
+    {
+        get => _seenPopups;
+        set => _seenPopups = value != null
+            ? new HashSet<string>(value, StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+    }
+
+    public bool HasSeenPopup(string popupId) =>
+        !string.IsNullOrEmpty(popupId) && _seenPopups.Contains(popupId);
+
+    public bool MarkPopupSeen(string popupId) =>
+        !string.IsNullOrEmpty(popupId) && _seenPopups.Add(popupId);
 
     private int _pollIntervalMs = 1000;
     public int PollIntervalMs
