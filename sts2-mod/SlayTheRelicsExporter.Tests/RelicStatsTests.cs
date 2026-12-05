@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Threading.Tasks;
+using SlayTheRelicsExporter.RelicStats;
+using SlayTheRelicsExporter.RelicStats.Core;
+using Xunit;
+
+namespace SlayTheRelicsExporter.Tests;
+
+public class RelicStatsTests
+{
+    [Fact]
+    public void RelicStatIds_TracksExactly72Relics_AndRejectsSts1OnlyRelics()
+    {
+        Assert.Equal(72, RelicStatIds.AllTrackedEntries.Count);
+
+        // Matched, renamed, Fake*, and LuckyFysh
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BlackBlood));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.TheBoot));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.VenerableTeaSet));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.WingedBoots));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.WhiteBeastStatue));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeBloodVial));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeHappyFlower));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeLeesWaffle));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeOrichalcum));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeSneckoEye));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeVenerableTeaSet));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.LuckyFysh));
+
+        // STS1-only relics skipped
+        Assert.False(RelicStatIds.IsTracked("DEAD_BRANCH"));
+        Assert.False(RelicStatIds.IsTracked("TORII"));
+        Assert.False(RelicStatIds.IsTracked("CERAMIC_FISH"));
+        Assert.False(RelicStatIds.IsTracked("FROZEN_EYE"));
+        Assert.False(RelicStatIds.IsTracked("BOTTLED_FLAME"));
+    }
+
+    [Fact]
+    public void BurningBloodAndBlackBlood_ShareCumulativeHealing_WhileFakeRelicsStayIndependent()
+    {
+        var store = new RunRelicStatsStore();
+        store.RecordRelicObtained(1UL, RelicStatIds.BurningBlood);
+        store.IncrementAmount(1UL, RelicStatIds.BurningBlood, 18);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BlackBlood);
+        store.IncrementAmount(1UL, RelicStatIds.BlackBlood, 24);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BloodVial);
+        store.IncrementAmount(1UL, RelicStatIds.BloodVial, 6);
+        store.RecordRelicObtained(1UL, RelicStatIds.FakeBloodVial);
+        store.IncrementAmount(1UL, RelicStatIds.FakeBloodVial, 3);
+
+        var p = store.GetOrCreatePlayer(1UL);
+        var owned = new HashSet<string> { RelicStatIds.BlackBlood, RelicStatIds.BloodVial, RelicStatIds.FakeBloodVial };
+
+        Assert.Equal("HP healed: [blue]42[/blue]", RelicStatFormatter.Format(p, RelicStatIds.BlackBlood, owned));
+        Assert.Equal("HP healed: [blue]6[/blue]", RelicStatFormatter.Format(p, RelicStatIds.BloodVial, owned));
+        Assert.Equal("HP healed: [blue]3[/blue]", RelicStatFormatter.Format(p, RelicStatIds.FakeBloodVial, owned));
+    }
+
+    [Fact]
+    public void Formatter_CombatExtended_ClampsZeroTurnsAndZeroCombats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        p.BattleCount = 2;
+        p.TurnCount = 8;
+        store.RecordRelicObtained(1UL, RelicStatIds.Shuriken);
+        store.IncrementAmount(1UL, RelicStatIds.Shuriken, 5);
+
+        // Obtained at current battle/turn -> diff is 0, clamped to 1.
+        var owned = new HashSet<string> { RelicStatIds.Shuriken };
+        Assert.Equal(
+            "Strength gained: [blue]5[/blue]\nPer turn: [blue]5[/blue]\nPer combat: [blue]5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Shuriken, owned));
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+        Assert.Equal(
+            "Strength gained: [blue]5[/blue]\nPer turn: [blue]1.25[/blue]\nPer combat: [blue]2.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Shuriken, owned));
+    }
+
+    [Fact]
+    public void Formatter_GremlinHorn_FormatsFourLines()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        store.RecordRelicObtained(1UL, RelicStatIds.GremlinHorn);
+        p.BattleCount = 4;
+        p.TurnCount = 16;
+        store.IncrementAmount(1UL, RelicStatIds.GremlinHorn, 6);
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.GremlinHorn, 6);
+
+        var owned = new HashSet<string> { RelicStatIds.GremlinHorn };
+        Assert.Equal(
+            "Cards drawn: [blue]6[/blue]\nEnergy gained: [blue]6[/blue]\nCards per combat: [blue]1.5[/blue]\nEnergy per combat: [blue]1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.GremlinHorn, owned));
+    }
+
+    [Fact]
+    public void Formatter_SneckoEye_FormatsBucketsAndAverageDiscount()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        store.RecordRelicObtained(1UL, RelicStatIds.SneckoEye);
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 0, 2); // +2
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 1, 2); // +1
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 3, 1); // -2
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 2, 2); // 0 -> total discount +1 over 4 cards = 0.25
+
+        var owned = new HashSet<string> { RelicStatIds.SneckoEye };
+        Assert.Equal(
+            "Card cost counts:\n0 energy: [blue]1[/blue]\n1 energy: [blue]1[/blue]\n2 energy: [blue]1[/blue]\n3 energy: [blue]1[/blue]\nAverage discount: [blue]0.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.SneckoEye, owned));
+    }
+
+    [Fact]
+    public void Formatter_OrbRelics_IncludeGlassOrbs()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        store.RecordRelicObtained(1UL, RelicStatIds.GoldPlatedCables);
+        store.RecordOrbTrigger(1UL, RelicStatIds.GoldPlatedCables, 0);
+        store.RecordOrbTrigger(1UL, RelicStatIds.GoldPlatedCables, 1);
+        store.RecordOrbTrigger(1UL, RelicStatIds.GoldPlatedCables, 4);
+        store.RecordOrbTrigger(1UL, RelicStatIds.GoldPlatedCables, 4);
+
+        var owned = new HashSet<string> { RelicStatIds.GoldPlatedCables };
+        Assert.Equal(
+            "Orbs triggered: [blue]4[/blue]\nLightning orbs: [blue]1[/blue]\nFrost orbs: [blue]1[/blue]\nDark orbs: [blue]0[/blue]\nPlasma orbs: [blue]0[/blue]\nGlass orbs: [blue]2[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.GoldPlatedCables, owned));
+    }
+
+    [Fact]
+    public void Formatter_MummifiedHand_HidesZeroStarsAndShowsPositiveStars()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        store.RecordRelicObtained(1UL, RelicStatIds.MummifiedHand);
+        p.BattleCount = 2;
+        p.TurnCount = 4;
+        store.IncrementAmount(1UL, RelicStatIds.MummifiedHand, 6);
+
+        var owned = new HashSet<string> { RelicStatIds.MummifiedHand };
+        Assert.Equal(
+            "Energy discounted: [blue]6[/blue]\nPer turn: [blue]1.5[/blue]\nPer combat: [blue]3[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.MummifiedHand, owned));
+
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.MummifiedHand, 3);
+        Assert.Equal(
+            "Energy discounted: [blue]6[/blue]\nStars discounted: [blue]3[/blue]\nPer turn: [blue]1.5[/blue]\nPer combat: [blue]3[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.MummifiedHand, owned));
+    }
+
+    [Fact]
+    public void Formatter_ShopDiscount_ShowsCombinedAddendumOnlyWhenBothOwned()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        store.RecordRelicObtained(1UL, RelicStatIds.MembershipCard);
+        store.IncrementAmount(1UL, RelicStatIds.MembershipCard, 120);
+
+        Assert.Equal(
+            "Gold saved: [blue]120[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.MembershipCard, new HashSet<string> { RelicStatIds.MembershipCard }));
+
+        var both = new HashSet<string> { RelicStatIds.MembershipCard, RelicStatIds.TheCourier };
+        Assert.Equal(
+            "Gold saved: [blue]120[/blue]\n(Includes The Courier and Membership Card)",
+            RelicStatFormatter.Format(p, RelicStatIds.TheCourier, both));
+    }
+
+    [Fact]
+    public void Formatter_CardListsAndUnknownFallback()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        var owned = new HashSet<string> { RelicStatIds.Astrolabe, RelicStatIds.Shovel };
+
+        Assert.Equal("Cards obtained: Unknown", RelicStatFormatter.Format(p, RelicStatIds.Astrolabe, owned));
+        Assert.Equal("Stats unknown", RelicStatFormatter.Format(p, RelicStatIds.Shovel, owned, missingRecordMeansUnknown: true));
+
+        store.SetCards(1UL, RelicStatIds.Astrolabe, new[] { "Pommel Strike+", "Bash+" });
+        Assert.Equal(
+            "Cards obtained: [gold]Pommel Strike+[/gold], [gold]Bash+[/gold]",
+            RelicStatFormatter.Format(p, RelicStatIds.Astrolabe, owned));
+    }
+
+    [Fact]
+    public void WhiteBeastOddsTracker_ComputesNormalAndEliteBonusCorrectly()
+    {
+        var tracker = new WhiteBeastOddsTracker();
+        tracker.CaptureInitial(0.4f);
+
+        // Normal combat at p=0.4 -> expected extra = 0.6
+        tracker.RecordCombatRoll(isElite: false, hasWhiteBeast: true);
+        Assert.Equal(0.6, tracker.ExpectedExtraPotions, precision: 6);
+        Assert.Equal(0.4, tracker.Chances[3], precision: 6);
+        Assert.Equal(0.6, tracker.Chances[5], precision: 6);
+
+        // Next roll is Elite (+0.125):
+        // bucket 3 -> p = 0.3 + 0.125 = 0.425 (weight 0.4)
+        // bucket 5 -> p = 0.5 + 0.125 = 0.625 (weight 0.6)
+        // E_drop = 0.4 * 0.425 + 0.6 * 0.625 = 0.17 + 0.375 = 0.545
+        // expected extra += 1 - 0.545 = 0.455 -> total 1.055
+        tracker.RecordCombatRoll(isElite: true, hasWhiteBeast: true);
+        Assert.Equal(1.055, tracker.ExpectedExtraPotions, precision: 6);
+
+        double sum = 0;
+        foreach (double c in tracker.Chances) sum += c;
+        Assert.Equal(1.0, sum, precision: 9);
+    }
+
+    [Fact]
+    public void HandDrawAttributor_RespectsHookOrderAndHandCaps()
+    {
+        var modifiers = new List<(string Key, int Delta)>
+        {
+            (RelicStatIds.SneckoEye, 2),
+            (RelicStatIds.RingOfTheSnake, 2),
+            (RelicStatIds.BagOfPreparation, 2),
+            (RelicStatIds.Pocketwatch, 3),
+        };
+
+        // Base 5 + Snecko(2) + Ring(2) + Bag(2) + Pocketwatch(3) = 14 requested, capped at 10 hand size.
+        // Extra beyond base 5 = 5 -> Snecko consumes 2, Ring gets 2, Bag gets 1, Pocketwatch gets 0.
+        var attributed = HandDrawAttributor.AttributeExtraDraw(5, modifiers, actualDrawn: 10);
+        Assert.Equal(2, attributed[RelicStatIds.RingOfTheSnake]);
+        Assert.Equal(1, attributed[RelicStatIds.BagOfPreparation]);
+        Assert.False(attributed.ContainsKey(RelicStatIds.Pocketwatch));
+
+        // Deck exhaustion: only 6 cards drawn -> extra = 1 -> Snecko consumes 1, Ring gets 0.
+        var exhausted = HandDrawAttributor.AttributeExtraDraw(5, modifiers, actualDrawn: 6);
+        Assert.Empty(exhausted);
+    }
+
+    [Fact]
+    public void RunRelicStatsStore_And_SaveJsonInjector_RoundTripMultiplayerSaves()
+    {
+        var store = new RunRelicStatsStore();
+        store.GetOrCreatePlayer(100UL).BattleCount = 7;
+        store.GetOrCreatePlayer(100UL).TurnCount = 25;
+        store.RecordRelicObtained(100UL, RelicStatIds.WhiteBeastStatue);
+        store.GetOrCreateWhiteBeastTracker(100UL).CaptureInitial(0.5f);
+        store.GetOrCreateWhiteBeastTracker(100UL).RecordCombatRoll(isElite: false, hasWhiteBeast: true);
+        store.SetCards(100UL, RelicStatIds.PandorasBox, new[] { "Feed", "Reaper" });
+
+        store.GetOrCreatePlayer(200UL).BattleCount = 7;
+        store.IncrementAmount(200UL, RelicStatIds.MawBank, 36);
+
+        const string vanillaSave = "{\n  \"ascension\": 5,\n  \"schema_version\": 20\n}";
+        string enriched = SaveJsonInjector.InjectRelicStats(vanillaSave, store.ToJsonObject());
+
+        using (var doc = JsonDocument.Parse(enriched))
+        {
+            Assert.Equal(5, doc.RootElement.GetProperty("ascension").GetInt32());
+            Assert.Equal(20, doc.RootElement.GetProperty("schema_version").GetInt32());
+        }
+
+        var extracted = SaveJsonInjector.ExtractRelicStats(enriched);
+        Assert.NotNull(extracted);
+        var restored = RunRelicStatsStore.FromJsonElement(extracted!.Value);
+
+        Assert.Equal(7, restored.GetOrCreatePlayer(100UL).BattleCount);
+        Assert.Equal(25, restored.GetOrCreatePlayer(100UL).TurnCount);
+        Assert.Equal(0.5, restored.GetOrCreateWhiteBeastTracker(100UL).ExpectedExtraPotions, precision: 6);
+        Assert.Equal(new[] { "Feed", "Reaper" }, restored.GetOrCreatePlayer(100UL).Relics[RelicStatIds.PandorasBox].Cards);
+        Assert.Equal(36, restored.GetOrCreatePlayer(200UL).Relics[RelicStatIds.MawBank].Amount);
+
+        // Pre-mod save without relic_stats returns null cleanly
+        Assert.Null(SaveJsonInjector.ExtractRelicStats(vanillaSave));
+    }
+
+    [Fact]
+    public async Task AsyncTaskTracker_PrefixPushAndPostfixPop_PreservesScopeAcrossYieldingAwait()
+    {
+        static async Task TargetMethodAsync(Func<Task> innerWork)
+        {
+            // Yield immediately so TargetMethodAsync returns an incomplete Task to caller/Postfix
+            await Task.Yield();
+            await innerWork();
+        }
+
+        // Simulate Harmony Prefix -> TargetMethodAsync -> Harmony Postfix
+        var scope = AsyncTaskTracker.PushScope(1UL, RelicStatIds.StoneCalendar, ActionScopeKind.Damage);
+        Task task = TargetMethodAsync(async () =>
+        {
+            var foundBeforeAwait = AsyncTaskTracker.FindScope(ActionScopeKind.Damage);
+            Assert.Same(scope, foundBeforeAwait);
+            await Task.Delay(10);
+            var foundAfterAwait = AsyncTaskTracker.FindScope(ActionScopeKind.Damage);
+            Assert.Same(scope, foundAfterAwait);
+            foundAfterAwait!.IntAccum += 52;
+        });
+
+        // Simulate Harmony Postfix popping immediately after TargetMethodAsync returns incomplete Task
+        AsyncTaskTracker.PopScope(scope);
+        Assert.Null(AsyncTaskTracker.ActiveScope);
+
+        int committed = 0;
+        Task wrapped = AsyncTaskTracker.WrapTask(task, () => committed = scope.IntAccum);
+        await wrapped;
+
+        Assert.Equal(52, committed);
+        Assert.Null(AsyncTaskTracker.ActiveScope);
+    }
+
+    [Fact]
+    public async Task AsyncTaskTracker_SynchronousCompletion_CommitsAccumulatedDelta()
+    {
+        var scope = AsyncTaskTracker.PushScope(1UL, RelicStatIds.LetterOpener, ActionScopeKind.Damage);
+        var found = AsyncTaskTracker.FindScope(ActionScopeKind.Damage);
+        Assert.Same(scope, found);
+        found!.IntAccum += 15;
+
+        Task completed = Task.CompletedTask;
+        AsyncTaskTracker.PopScope(scope);
+        Assert.Null(AsyncTaskTracker.ActiveScope);
+
+        int committed = 0;
+        await AsyncTaskTracker.WrapTask(completed, () => committed = scope.IntAccum);
+        Assert.Equal(15, committed);
+    }
+}

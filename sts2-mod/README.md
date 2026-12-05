@@ -67,3 +67,6 @@ Settings and credentials are automatically saved to `%AppData%/SlayTheRelicsExpo
 
 ## Troubleshooting
 - The game logs are accessible at `%AppData%/SlayTheSpire2/logs/godot.log` (Windows) or `~/Library/Application Support/SlayTheSpire2/godot.log` (macOS). Check for any error messages related to `SlayTheRelicsExporter`.
+
+## Third-Party Licences
+- Built-in Relic Stats functionality is derived in part from [StsRelicStats](https://github.com/ForgottenArbiter/StsRelicStats) by ForgottenArbiter, licensed under the MIT License (see [LICENSE-RelicStats](SlayTheRelicsExporter/src/RelicStats/LICENSE-RelicStats)).

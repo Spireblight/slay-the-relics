@@ -20,5 +20,12 @@
     <Compile Include="../SlayTheRelicsExporter/src/MapGridBuilder.cs" Link="MapGridBuilder.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/Models/MapNodeData.cs" Link="MapNodeData.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/Models/TipData.cs" Link="TipData.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/AsyncTaskTracker.cs" Link="AsyncTaskTracker.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/HandDrawAttributor.cs" Link="HandDrawAttributor.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/RelicStatFormatter.cs" Link="RelicStatFormatter.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/RelicStatIds.cs" Link="RelicStatIds.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/RunRelicStatsStore.cs" Link="RunRelicStatsStore.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/SaveJsonInjector.cs" Link="SaveJsonInjector.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/WhiteBeastOddsTracker.cs" Link="WhiteBeastOddsTracker.cs" />
   </ItemGroup>
 </Project>

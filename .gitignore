@@ -455,3 +455,4 @@ frontend/*.py
 /sts2-mod/**/obj/*
 /sts2-mod/SlayTheRelicsExporter/bin/
 /sts2-mod/SlayTheRelicsExporter/obj/
+/StsRelicStats/

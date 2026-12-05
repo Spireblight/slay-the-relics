@@ -30,5 +30,6 @@
   <Target Name="CopyModFiles" AfterTargets="Build" Condition="Exists('$(STS2ModsDir)')">
     <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(STS2ModsDir)/SlayTheRelicsExporter" />
     <Copy SourceFiles="mod_manifest.json" DestinationFolder="$(STS2ModsDir)/SlayTheRelicsExporter" />
+    <Copy SourceFiles="src/RelicStats/LICENSE-RelicStats" DestinationFolder="$(STS2ModsDir)/SlayTheRelicsExporter" />
   </Target>
 </Project>
