@@ -19,6 +19,14 @@ public static class InlineImageReplacer
         @"(?:\[img\]res://images/packed/sprite_fonts/star_icon\.png\[/img\])+",
         RegexOptions.Compiled);
 
+    private static readonly Regex _colorTagRegex = new(
+        @"\[(gold|blue|red|green|purple)\].*?\[/\1\]",
+        RegexOptions.Compiled);
+
+    private static readonly Regex _newlineRegex = new(
+        @"\s*\r?\n\s*",
+        RegexOptions.Compiled);
+
     public static string Replace(string description, string energyLabel = "Energy", string starLabel = "Stars")
     {
         if (string.IsNullOrEmpty(description)) return description;
@@ -33,6 +41,17 @@ public static class InlineImageReplacer
             FormatIconCount(CountImgTags(m.Value), starLabel));
 
         return description;
+    }
+
+    public static string NormalizeNewlinesForExport(string description)
+    {
+        if (string.IsNullOrEmpty(description) || !description.Contains('\n'))
+            return description;
+
+        if (_colorTagRegex.IsMatch(description))
+            return description;
+
+        return _newlineRegex.Replace(description, " NL ");
     }
 
     private static string FormatIconCount(int n, string label) =>

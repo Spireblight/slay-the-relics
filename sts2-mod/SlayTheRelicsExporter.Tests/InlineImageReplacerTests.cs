@@ -92,4 +92,35 @@ public class InlineImageReplacerTests
             "Lose [blue]1[/blue] [gold]Energy[/gold]. Gain [blue]2[/blue] [gold]Energy[/gold].",
             result);
     }
+
+    [Fact]
+    public void NormalizeNewlinesForExport_PlainMultiLine_ConvertsToNlTokens()
+    {
+        const string input = "Line one\nLine two\r\nLine three";
+        var result = InlineImageReplacer.NormalizeNewlinesForExport(input);
+        Assert.Equal("Line one NL Line two NL Line three", result);
+    }
+
+    [Fact]
+    public void NormalizeNewlinesForExport_WithColorTags_PreservesNewlines()
+    {
+        const string input = "Damage dealt: [blue]36[/blue]\nPer turn: [blue]1.5[/blue]\nPer combat: [blue]9[/blue]";
+        var result = InlineImageReplacer.NormalizeNewlinesForExport(input);
+        Assert.Equal(input, result);
+    }
+
+    [Fact]
+    public void NormalizeNewlinesForExport_ColorTagSpanningNewlineOnly_ConvertsToNlTokens()
+    {
+        const string input = "Line one[blue]\n[/blue]Line two";
+        var result = InlineImageReplacer.NormalizeNewlinesForExport(input);
+        Assert.Equal("Line one[blue] NL [/blue]Line two", result);
+    }
+
+    [Fact]
+    public void NormalizeNewlinesForExport_SingleLine_ReturnsUnchanged()
+    {
+        const string input = "Single line description";
+        Assert.Equal(input, InlineImageReplacer.NormalizeNewlinesForExport(input));
+    }
 }

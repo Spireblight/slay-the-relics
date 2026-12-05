@@ -26,7 +26,8 @@ public static class TipExporter
             if (tip is HoverTip ht)
             {
                 data.Header = ht.Title ?? "";
-                data.Description = InlineImageReplacer.Replace(ht.Description ?? "", LocalizedEnergyLabel, LocalizedStarLabel);
+                var replaced = InlineImageReplacer.Replace(ht.Description ?? "", LocalizedEnergyLabel, LocalizedStarLabel);
+                data.Description = InlineImageReplacer.NormalizeNewlinesForExport(replaced);
             }
             else if (tip is CardHoverTip cht)
             {
