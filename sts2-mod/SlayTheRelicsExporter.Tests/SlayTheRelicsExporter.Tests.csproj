@@ -26,6 +26,7 @@
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/RelicStatIds.cs" Link="RelicStatIds.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/RunRelicStatsStore.cs" Link="RunRelicStatsStore.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/SaveJsonInjector.cs" Link="SaveJsonInjector.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/ScopedModelStack.cs" Link="ScopedModelStack.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/WhiteBeastOddsTracker.cs" Link="WhiteBeastOddsTracker.cs" />
   </ItemGroup>
 </Project>

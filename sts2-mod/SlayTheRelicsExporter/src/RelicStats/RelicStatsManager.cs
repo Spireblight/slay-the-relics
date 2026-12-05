@@ -15,12 +15,12 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Managers;
 using SlayTheRelicsExporter.RelicStats.Core;
+using SlayTheRelicsExporter.RelicStats.Framework;
 
 namespace SlayTheRelicsExporter.RelicStats;
 
@@ -92,9 +92,6 @@ internal static class RelicStatsManager
 
     public static RunRelicStatsStore ActiveRunStore => _activeRunStore;
 
-    // Per-combat transient tracking for ConfusedPower (Snecko Eye / Fake Snecko Eye).
-    private static readonly Dictionary<ulong, Dictionary<CardModel, int>> SneckoOriginalCosts = new();
-
     private static FieldInfo? FindBackingField(Type type, string propertyName)
     {
         var exact = type.GetField($"<{propertyName}>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -111,7 +108,8 @@ internal static class RelicStatsManager
     public static void ResetForNewRun(IRunState? runState)
     {
         _activeRunStore = new RunRelicStatsStore();
-        SneckoOriginalCosts.Clear();
+        ActiveModelStack.Clear();
+        RelicTrackerRegistry.NotifyCombatStarted();
         if (runState == null) return;
 
         foreach (var player in runState.Players)
@@ -122,7 +120,8 @@ internal static class RelicStatsManager
 
     public static void RestoreFromSave(SerializableRun save, IRunState? runState)
     {
-        SneckoOriginalCosts.Clear();
+        ActiveModelStack.Clear();
+        RelicTrackerRegistry.NotifyCombatStarted();
         if (StagedSaveStores.TryGetValue(save, out var staged))
         {
             _activeRunStore = staged.Clone();
@@ -146,12 +145,7 @@ internal static class RelicStatsManager
         foreach (var relic in player.Relics)
         {
             store.RecordRelicObtained(player.NetId, relic.Id.Entry);
-            if (relic is WhiteBeastStatue)
-            {
-                var tracker = store.GetOrCreateWhiteBeastTracker(player.NetId);
-                tracker.CaptureInitial(player.PlayerOdds.PotionReward.CurrentValue);
-            }
-            SyncNativeRelicCounters(player.NetId, relic, store);
+            RelicTrackerRegistry.NotifyRelicObtained(player, relic, store);
         }
     }
 
@@ -420,7 +414,8 @@ internal static class RelicStatsManager
 
     public static void OnCombatStarted(IEnumerable<Player> players)
     {
-        SneckoOriginalCosts.Clear();
+        ActiveModelStack.Clear();
+        RelicTrackerRegistry.NotifyCombatStarted();
         foreach (var player in players)
         {
             _activeRunStore.GetOrCreatePlayer(player.NetId).BattleCount += 1;
@@ -435,44 +430,7 @@ internal static class RelicStatsManager
     public static void OnRelicObtained(Player player, RelicModel relic)
     {
         _activeRunStore.RecordRelicObtained(player.NetId, relic.Id.Entry);
-        if (relic is WhiteBeastStatue)
-        {
-            var tracker = _activeRunStore.GetOrCreateWhiteBeastTracker(player.NetId);
-            tracker.CaptureInitial(player.PlayerOdds.PotionReward.CurrentValue);
-        }
-        SyncNativeRelicCounters(player.NetId, relic, _activeRunStore);
-    }
-
-    public static void RecordSneckoCardDraw(Player player, CardModel card, int newCost, int originalCost)
-    {
-        bool hasSnecko = player.Relics.Any(r => r is SneckoEye);
-        bool hasFake = player.Relics.Any(r => r is FakeSneckoEye);
-        if (!hasSnecko && !hasFake) return;
-
-        if (hasSnecko)
-        {
-            _activeRunStore.RecordSneckoDraw(player.NetId, RelicStatIds.SneckoEye, newCost, originalCost);
-        }
-        if (hasFake)
-        {
-            _activeRunStore.RecordSneckoDraw(player.NetId, RelicStatIds.FakeSneckoEye, newCost, originalCost);
-        }
-    }
-
-    public static int GetOrTrackSneckoOriginalCost(ulong playerId, CardModel card, int currentPreRandomizeCost)
-    {
-        if (!SneckoOriginalCosts.TryGetValue(playerId, out var map))
-        {
-            map = new Dictionary<CardModel, int>();
-            SneckoOriginalCosts[playerId] = map;
-        }
-
-        if (!map.TryGetValue(card, out int originalCost))
-        {
-            originalCost = currentPreRandomizeCost;
-            map[card] = originalCost;
-        }
-        return originalCost;
+        RelicTrackerRegistry.NotifyRelicObtained(player, relic, _activeRunStore);
     }
 
     public static Player? TryGetRelicOwner(RelicModel relic)
@@ -481,16 +439,18 @@ internal static class RelicStatsManager
         return RelicOwnerField?.GetValue(relic) as Player;
     }
 
-    private static void SyncNativeRelicCounters(ulong playerId, RelicModel relic, RunRelicStatsStore store)
+    private static string FormatEntry(
+        string relicEntry,
+        PlayerRelicStatsData playerData,
+        IReadOnlySet<string> ownedRelicEntries,
+        bool missingRecordMeansUnknown)
     {
-        if (relic is Girya girya && girya.TimesLifted > 0)
+        if (RelicTrackerRegistry.TryGetByEntry(relicEntry, out var tracker) && tracker != null)
         {
-            store.SetMaxAmount(playerId, RelicStatIds.Girya, girya.TimesLifted);
+            return tracker.FormatStats(playerData, ownedRelicEntries, missingRecordMeansUnknown);
         }
-        else if (relic is WingedBoots boots && boots.TimesUsed > 0)
-        {
-            store.SetMaxAmount(playerId, RelicStatIds.WingedBoots, boots.TimesUsed);
-        }
+
+        return RelicStatFormatter.Format(playerData, relicEntry, ownedRelicEntries, missingRecordMeansUnknown);
     }
 
     public static IHoverTip? TryCreateStatsHoverTip(RelicModel relic)
@@ -510,10 +470,10 @@ internal static class RelicStatsManager
                 if (owner == null || !owner.Relics.Contains(relic))
                     return null;
 
-                SyncNativeRelicCounters(owner.NetId, relic, _activeRunStore);
+                RelicTrackerRegistry.SyncNativeCounter(owner, relic, _activeRunStore);
                 var playerData = _activeRunStore.GetOrCreatePlayer(owner.NetId);
                 var ownedEntries = new HashSet<string>(owner.Relics.Select(r => r.Id.Entry), StringComparer.Ordinal);
-                string text = RelicStatFormatter.Format(playerData, entry, ownedEntries, missingRecordMeansUnknown: false);
+                string text = FormatEntry(entry, playerData, ownedEntries, missingRecordMeansUnknown: false);
                 if (string.IsNullOrEmpty(text))
                     return null;
 
@@ -562,7 +522,7 @@ internal static class RelicStatsManager
         if (!store.TryGetPlayer(playerId, out var playerData) || playerData == null)
             return CreateHoverTip(relicEntry, RelicStatFormatter.UnknownStatsText);
 
-        string text = RelicStatFormatter.Format(playerData, relicEntry, ownedEntries, missingRecordMeansUnknown: true);
+        string text = FormatEntry(relicEntry, playerData, ownedEntries, missingRecordMeansUnknown: true);
         return string.IsNullOrEmpty(text) ? null : CreateHoverTip(relicEntry, text);
     }
 

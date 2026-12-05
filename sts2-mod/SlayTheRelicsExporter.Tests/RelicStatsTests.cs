@@ -384,4 +384,73 @@ public class RelicStatsTests
         var bytes = System.Text.Encoding.UTF8.GetBytes("""{"outer":{"relic_stats":{"version":1}}}""");
         Assert.Null(SaveJsonInjector.ExtractRelicStats(bytes));
     }
+
+    [Fact]
+    public void ScopedModelStack_PushPopOutOfOrderAndFindLast()
+    {
+        var stack = new ScopedModelStack<string>();
+        var tokenA = new object();
+        var tokenB = new object();
+        var tokenC = new object();
+
+        stack.Push(tokenA, "BurningBlood");
+        stack.Push(tokenB, "OtherModel");
+        stack.Push(tokenC, "Shuriken");
+
+        Assert.Equal(3, stack.Count);
+        Assert.Equal("Shuriken", stack.Peek());
+        Assert.Equal("Shuriken", stack.FindLast(m => m != "OtherModel"));
+
+        // Pop inner entry out of order; outer entries stay intact.
+        stack.Pop(tokenB, "OtherModel");
+        Assert.Equal(2, stack.Count);
+        Assert.Equal("Shuriken", stack.Peek());
+
+        // Pop with wrong token does not remove model.
+        stack.Pop(tokenA, "Shuriken");
+        Assert.Equal(2, stack.Count);
+
+        stack.Pop(tokenC, "Shuriken");
+        Assert.Equal("BurningBlood", stack.Peek());
+
+        stack.Clear();
+        Assert.Equal(0, stack.Count);
+        Assert.Null(stack.Peek());
+    }
+
+    [Fact]
+    public void RelicStatIds_Register_FormatsDynamicallyRegisteredRelic()
+    {
+        const string customEntry = "TEST_DYNAMIC_RELIC_XYZ";
+        RelicStatIds.Register(new RelicStatDefinition(customEntry, RelicStatKind.SingleInt, "Triggered: "));
+        try
+        {
+            Assert.True(RelicStatIds.IsTracked(customEntry));
+            var store = new RunRelicStatsStore();
+            store.IncrementAmount(1UL, customEntry, 7);
+
+            string formatted = RelicStatFormatter.Format(
+                store.GetOrCreatePlayer(1UL),
+                customEntry,
+                new HashSet<string> { customEntry });
+
+            Assert.Equal("Triggered: [blue]7[/blue]", formatted);
+        }
+        finally
+        {
+            RelicStatIds.Unregister(customEntry);
+        }
+    }
+
+    [Fact]
+    public void AppendCards_AppendsAcrossCallsAndIgnoresEmptyTitles()
+    {
+        var store = new RunRelicStatsStore();
+        store.AppendCards(1UL, RelicStatIds.PandorasBox, new[] { "Bash+", "" });
+        store.AppendCards(1UL, RelicStatIds.PandorasBox, new[] { "Inflame+" });
+
+        var cards = store.GetOrCreatePlayer(1UL).Relics[RelicStatIds.PandorasBox].Cards;
+        Assert.NotNull(cards);
+        Assert.Equal(new[] { "Bash+", "Inflame+" }, cards);
+    }
 }

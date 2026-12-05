@@ -6,6 +6,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Runs;
+using SlayTheRelicsExporter.RelicStats.Framework;
 using SlayTheRelicsExporter.Serialization;
 
 namespace SlayTheRelicsExporter;
@@ -38,6 +39,7 @@ public class SlayTheRelicsExporterMod
 
             var harmony = new Harmony("com.spireblight.slaytherelicsexporter");
             harmony.PatchAll();
+            RelicTrackerRegistry.Initialize(harmony);
 
             if (!_config.IsAuthenticated)
             {

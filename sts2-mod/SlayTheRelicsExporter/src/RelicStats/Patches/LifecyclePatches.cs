@@ -23,6 +23,7 @@ using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Managers;
 using MegaCrit.Sts2.Core.Saves.Runs;
 using SlayTheRelicsExporter.RelicStats.Core;
+using SlayTheRelicsExporter.RelicStats.Framework;
 
 namespace SlayTheRelicsExporter.RelicStats.Patches;
 
@@ -51,11 +52,32 @@ internal static class LifecyclePatches
     [HarmonyPatch(typeof(RelicCmd), nameof(RelicCmd.Obtain), new[] { typeof(RelicModel), typeof(Player), typeof(int) })]
     private static class RelicCmdObtainPatch
     {
-        [HarmonyPostfix]
-        private static void Postfix(RelicModel relic, Player player, ref Task<RelicModel> __result)
+        [HarmonyPrefix]
+        private static void Prefix(RelicModel relic, out (object Token, RelicModel Relic)? __state)
         {
+            if (RunManager.Instance.IsInProgress && RelicTrackerRegistry.HasModelType(relic.GetType()))
+            {
+                var token = new object();
+                ActiveModelStack.Push(token, relic);
+                __state = (token, relic);
+                return;
+            }
+            __state = null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(
+            Player player,
+            (object Token, RelicModel Relic)? __state,
+            ref Task<RelicModel> __result)
+        {
+            var captured = __state;
             __result = AsyncTaskTracker.WrapTask(__result, obtained =>
             {
+                if (captured != null)
+                {
+                    ActiveModelStack.Pop(captured.Value.Token, captured.Value.Relic);
+                }
                 if (RunManager.Instance.IsInProgress)
                 {
                     RelicStatsManager.OnRelicObtained(player, obtained);

@@ -194,6 +194,14 @@ public static class RelicStatIds
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;
 
+    public static void Register(RelicStatDefinition definition)
+    {
+        Definitions[definition.Entry] = definition;
+    }
+
+    public static bool Unregister(string relicEntry) =>
+        Definitions.Remove(relicEntry);
+
     public static bool IsTracked(string relicEntry) =>
         Definitions.ContainsKey(relicEntry);
 

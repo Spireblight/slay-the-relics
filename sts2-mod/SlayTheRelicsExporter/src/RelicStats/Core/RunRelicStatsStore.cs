@@ -183,6 +183,16 @@ public sealed class RunRelicStatsStore
         record.Cards = cardTitles.Where(c => !string.IsNullOrEmpty(c)).ToList();
     }
 
+    public void AppendCards(ulong netId, string relicEntry, IEnumerable<string> cardTitles)
+    {
+        var added = cardTitles.Where(c => !string.IsNullOrEmpty(c)).ToList();
+        if (added.Count == 0) return;
+
+        var record = GetOrCreatePlayer(netId).GetOrCreateRecord(relicEntry);
+        record.Cards ??= new List<string>();
+        record.Cards.AddRange(added);
+    }
+
     public WhiteBeastOddsTracker GetOrCreateWhiteBeastTracker(ulong netId)
     {
         var record = GetOrCreatePlayer(netId).GetOrCreateRecord(RelicStatIds.WhiteBeastStatue);

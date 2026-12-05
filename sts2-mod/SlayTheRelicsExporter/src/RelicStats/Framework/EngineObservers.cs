@@ -1,0 +1,723 @@
+// Derived in part from StsRelicStats (MIT License, Copyright (c) 2020 ForgottenArbiter). See LICENSE-RelicStats.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Random;
+using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
+using SlayTheRelicsExporter.RelicStats.Core;
+
+namespace SlayTheRelicsExporter.RelicStats.Framework;
+
+/// <summary>
+/// Central engine-level Harmony observers that bridge STS2 commands and hooks into
+/// registered <see cref="RelicStatTracker"/> instances without per-relic patching.
+/// </summary>
+internal static class EngineObservers
+{
+    [HarmonyPatch(typeof(PlayerChoiceContext), nameof(PlayerChoiceContext.PushModel), new[] { typeof(AbstractModel) })]
+    private static class PlayerChoiceContextPushModelPatch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(PlayerChoiceContext __instance, AbstractModel model)
+        {
+            if (RunManager.Instance.IsInProgress && RelicTrackerRegistry.HasModelType(model.GetType()))
+            {
+                ActiveModelStack.Push(__instance, model);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerChoiceContext), nameof(PlayerChoiceContext.PopModel), new[] { typeof(AbstractModel) })]
+    private static class PlayerChoiceContextPopModelPatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(PlayerChoiceContext __instance, AbstractModel model) =>
+            ActiveModelStack.Pop(__instance, model);
+    }
+
+    [HarmonyPatch(typeof(HookPlayerChoiceContext), "ExecuteTaskThenInvokeExecutionFinished", new[] { typeof(Task) })]
+    private static class HookPlayerChoiceContextExecutePatch
+    {
+        [HarmonyPostfix]
+        private static void Postfix(HookPlayerChoiceContext __instance, ref Task __result)
+        {
+            if (__instance.Source is AbstractModel source)
+            {
+                __result = AsyncTaskTracker.WrapTask(__result, () => ActiveModelStack.Pop(__instance, source));
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.Damage), new[]
+    {
+        typeof(PlayerChoiceContext),
+        typeof(IEnumerable<DamageTargetData>),
+        typeof(decimal),
+        typeof(ValueProp),
+        typeof(Creature),
+        typeof(CardModel),
+        typeof(CardPlay),
+        typeof(ModifyDamageHookType),
+    })]
+    private static class CreatureCmdDamageObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(PlayerChoiceContext? choiceContext, out AbstractModel? __state) =>
+            __state = ActiveModelStack.ResolveActiveModel(choiceContext);
+
+        [HarmonyPostfix]
+        private static void Postfix(AbstractModel? __state, ref Task<IEnumerable<DamageResult>> __result)
+        {
+            if (__state == null) return;
+            var source = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, results =>
+            {
+                int total = 0;
+                foreach (var r in results)
+                {
+                    if (r.UnblockedDamage > 0)
+                    {
+                        total += r.UnblockedDamage;
+                    }
+                }
+                if (total <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnDamageDealt(owner, model, total, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.GainBlock), new[]
+    {
+        typeof(Creature),
+        typeof(decimal),
+        typeof(ValueProp),
+        typeof(CardPlay),
+        typeof(bool),
+    })]
+    private static class CreatureCmdGainBlockObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(out AbstractModel? __state) =>
+            __state = ActiveModelStack.ResolveActiveModel(null);
+
+        [HarmonyPostfix]
+        private static void Postfix(Creature creature, AbstractModel? __state, ref Task<decimal> __result)
+        {
+            if (__state == null) return;
+            var source = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, gained =>
+            {
+                int amount = (int)gained;
+                if (amount <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnBlockGained(owner, model, creature, amount, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.Heal), new[] { typeof(Creature), typeof(decimal), typeof(bool) })]
+    private static class CreatureCmdHealObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Creature creature, out (AbstractModel Source, int Before)? __state)
+        {
+            var source = ActiveModelStack.ResolveActiveModel(null);
+            __state = source != null && RunManager.Instance.IsInProgress
+                ? (source, creature.CurrentHp)
+                : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Creature creature, (AbstractModel Source, int Before)? __state, ref Task __result)
+        {
+            if (__state == null) return;
+            var (source, before) = __state.Value;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                int gained = Math.Max(0, creature.CurrentHp - before);
+                if (gained <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnHealed(owner, model, creature, gained, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.GainMaxHp), new[] { typeof(Creature), typeof(decimal) })]
+    private static class CreatureCmdGainMaxHpObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Creature creature, out (AbstractModel Source, int Before)? __state)
+        {
+            var source = ActiveModelStack.ResolveActiveModel(null);
+            __state = source != null && RunManager.Instance.IsInProgress
+                ? (source, creature.MaxHp)
+                : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Creature creature, (AbstractModel Source, int Before)? __state, ref Task __result)
+        {
+            if (__state == null) return;
+            var (source, before) = __state.Value;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                int gained = Math.Max(0, creature.MaxHp - before);
+                if (gained <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnMaxHpGained(owner, model, creature, gained, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.GainGold), new[] { typeof(decimal), typeof(Player), typeof(bool) })]
+    private static class PlayerCmdGainGoldObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Player player, out (AbstractModel Source, int Before)? __state)
+        {
+            var source = ActiveModelStack.ResolveActiveModel(null);
+            __state = source != null && RunManager.Instance.IsInProgress
+                ? (source, player.Gold)
+                : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Player player, (AbstractModel Source, int Before)? __state, ref Task __result)
+        {
+            if (__state == null) return;
+            var (source, before) = __state.Value;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                int gained = Math.Max(0, player.Gold - before);
+                if (gained <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnGoldGained(owner, model, gained, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.GainEnergy), new[] { typeof(decimal), typeof(Player) })]
+    private static class PlayerCmdGainEnergyObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Player player, out (AbstractModel Source, int EnergyBefore)? __state)
+        {
+            var source = ActiveModelStack.ResolveActiveModel(null);
+            if (source == null || player.PlayerCombatState == null)
+            {
+                __state = null;
+                return;
+            }
+            __state = (source, player.PlayerCombatState.Energy);
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Player player, (AbstractModel Source, int EnergyBefore)? __state, ref Task __result)
+        {
+            if (__state == null) return;
+            var (source, before) = __state.Value;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                int gained = Math.Max(0, (player.PlayerCombatState?.Energy ?? before) - before);
+                if (gained <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnEnergyGained(owner, model, gained, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(CardPileCmd), nameof(CardPileCmd.Draw), new[]
+    {
+        typeof(PlayerChoiceContext),
+        typeof(decimal),
+        typeof(Player),
+        typeof(bool),
+    })]
+    private static class CardPileCmdDrawObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(
+            PlayerChoiceContext? choiceContext,
+            Player player,
+            bool fromHandDraw,
+            out (AbstractModel? Source, HandDrawTurnContext? TurnHandDraw) __state)
+        {
+            var source = ActiveModelStack.ResolveActiveModel(choiceContext);
+            var turnHandDraw = fromHandDraw ? AsyncTaskTracker.ActiveHandDraw : null;
+            if (turnHandDraw != null && turnHandDraw.PlayerId != player.NetId)
+                turnHandDraw = null;
+
+            __state = (source, turnHandDraw);
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(
+            Player player,
+            (AbstractModel? Source, HandDrawTurnContext? TurnHandDraw) __state,
+            ref Task<IEnumerable<CardModel>> __result)
+        {
+            if (__state.Source == null && __state.TurnHandDraw == null)
+                return;
+
+            var (source, turnHandDraw) = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, drawnCards =>
+            {
+                int actualDrawn = drawnCards.Count();
+                if (source != null && actualDrawn > 0)
+                {
+                    RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                        tracker.OnCardsDrawn(owner, model, actualDrawn, RelicStatsManager.ActiveRunStore));
+                }
+
+                if (turnHandDraw != null && turnHandDraw.PlayerId == player.NetId)
+                {
+                    var attributed = HandDrawAttributor.AttributeExtraDraw(
+                        turnHandDraw.BaseDraw,
+                        turnHandDraw.Modifiers,
+                        actualDrawn);
+
+                    foreach (var (key, count) in attributed)
+                    {
+                        RelicStatsManager.ActiveRunStore.IncrementAmount(player.NetId, key, count);
+                    }
+                }
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterPowerAmountChanged), new[]
+    {
+        typeof(ICombatState),
+        typeof(PlayerChoiceContext),
+        typeof(PowerModel),
+        typeof(decimal),
+        typeof(Creature),
+        typeof(CardModel),
+    })]
+    private static class HookAfterPowerAmountChangedObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(PlayerChoiceContext? choiceContext, out AbstractModel? __state) =>
+            __state = ActiveModelStack.ResolveActiveModel(choiceContext);
+
+        [HarmonyPostfix]
+        private static void Postfix(PowerModel power, decimal amount, AbstractModel? __state, ref Task __result)
+        {
+            int applied = (int)amount;
+            if (__state == null || applied <= 0) return;
+
+            var source = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnPowerApplied(owner, model, power, applied, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(OrbCmd), nameof(OrbCmd.Passive), new[]
+    {
+        typeof(PlayerChoiceContext),
+        typeof(OrbModel),
+        typeof(Creature),
+        typeof(bool),
+    })]
+    private static class OrbCmdPassiveObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(PlayerChoiceContext? choiceContext, OrbModel orb)
+        {
+            if (!RunManager.Instance.IsInProgress || CombatManager.Instance.IsOverOrEnding)
+                return;
+
+            var source = ActiveModelStack.ResolveActiveModel(choiceContext);
+            RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                tracker.OnOrbPassiveTriggered(owner, model, orb, RelicStatsManager.ActiveRunStore));
+        }
+    }
+
+    [HarmonyPatch(typeof(CardModel), nameof(CardModel.SetToFreeThisTurn))]
+    private static class CardModelSetToFreeThisTurnObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(CardModel __instance)
+        {
+            if (!RunManager.Instance.IsInProgress)
+                return;
+
+            var source = ActiveModelStack.ResolveActiveModel(null);
+            if (source == null)
+                return;
+
+            int energySaved = Math.Max(0, __instance.EnergyCost.GetWithModifiers(CostModifiers.Local));
+            int starsSaved = !__instance.HasStarCostX ? Math.Max(0, __instance.CurrentStarCost) : 0;
+
+            RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                tracker.OnCardMadeFree(owner, model, __instance, energySaved, starsSaved, RelicStatsManager.ActiveRunStore));
+        }
+    }
+
+    [HarmonyPatch(typeof(CardCmd), nameof(CardCmd.Transform), new[] { typeof(IEnumerable<CardTransformation>), typeof(Rng), typeof(CardPreviewStyle) })]
+    private static class CardCmdTransformObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(out AbstractModel? __state) =>
+            __state = RunManager.Instance.IsInProgress ? ActiveModelStack.ResolveActiveModel(null) : null;
+
+        [HarmonyPostfix]
+        private static void Postfix(AbstractModel? __state, ref Task<IEnumerable<CardPileAddResult>> __result)
+        {
+            if (__state == null) return;
+            var source = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, results =>
+            {
+                var titles = results
+                    .Where(r => r.success && r.cardAdded != null)
+                    .Select(r => r.cardAdded!.Title)
+                    .ToList();
+
+                if (titles.Count == 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnCardsTransformed(owner, model, titles, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(CardCmd), nameof(CardCmd.Upgrade), new[] { typeof(IEnumerable<CardModel>), typeof(CardPreviewStyle) })]
+    private static class CardCmdUpgradeObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(
+            IEnumerable<CardModel> cards,
+            out (AbstractModel Source, List<string> Titles)? __state)
+        {
+            var source = RunManager.Instance.IsInProgress ? ActiveModelStack.ResolveActiveModel(null) : null;
+            if (source == null)
+            {
+                __state = null;
+                return;
+            }
+
+            var titles = cards.Where(c => c.IsUpgradable).Select(c => c.Title).ToList();
+            __state = titles.Count > 0 ? (source, titles) : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix((AbstractModel Source, List<string> Titles)? __state)
+        {
+            if (__state == null) return;
+            var (source, titles) = __state.Value;
+            RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                tracker.OnCardsUpgraded(owner, model, titles, RelicStatsManager.ActiveRunStore));
+        }
+    }
+
+    [HarmonyPatch(typeof(CombatManager), "SetupPlayerTurn")]
+    private static class SetupPlayerTurnHandDrawPatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Player player, out HandDrawTurnContext? __state)
+        {
+            __state = RunManager.Instance.IsInProgress
+                ? AsyncTaskTracker.PushHandDraw(player.NetId)
+                : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(HandDrawTurnContext? __state)
+        {
+            if (__state != null)
+            {
+                AsyncTaskTracker.PopHandDraw(__state);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyHandDraw), new[]
+    {
+        typeof(ICombatState),
+        typeof(Player),
+        typeof(decimal),
+        typeof(IEnumerable<AbstractModel>),
+    }, new[]
+    {
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Out,
+    })]
+    private static class HookModifyHandDrawPatch
+    {
+        private static readonly MethodInfo? IterateCombatHookListenersMethod =
+            AccessTools.Method(typeof(Hook), "IterateCombatHookListeners", new[] { typeof(ICombatState) });
+
+        [HarmonyPrefix]
+        private static bool Prefix(
+            ICombatState combatState,
+            Player player,
+            decimal originalCardCount,
+            out IEnumerable<AbstractModel> modifiers,
+            ref decimal __result)
+        {
+            var handCtx = AsyncTaskTracker.ActiveHandDraw;
+            if (handCtx == null || handCtx.PlayerId != player.NetId || IterateCombatHookListenersMethod == null)
+            {
+                modifiers = Array.Empty<AbstractModel>();
+                return true;
+            }
+
+            handCtx.BaseDraw = (int)originalCardCount;
+            handCtx.Modifiers.Clear();
+
+            decimal num = originalCardCount;
+            var modList = new List<AbstractModel>();
+
+            var listeners1 = (IEnumerable<AbstractModel>)IterateCombatHookListenersMethod.Invoke(null, new object[] { combatState })!;
+            foreach (var item in listeners1)
+            {
+                decimal prev = num;
+                num = item.ModifyHandDraw(player, num);
+                int delta = (int)num - (int)prev;
+                if (delta != 0)
+                {
+                    modList.Add(item);
+                    handCtx.Modifiers.Add((item.Id.Entry, delta));
+                }
+            }
+
+            var listeners2 = (IEnumerable<AbstractModel>)IterateCombatHookListenersMethod.Invoke(null, new object[] { combatState })!;
+            foreach (var item2 in listeners2)
+            {
+                decimal prev = num;
+                num = item2.ModifyHandDrawLate(player, num);
+                int delta = (int)num - (int)prev;
+                if (delta != 0)
+                {
+                    modList.Add(item2);
+                    handCtx.Modifiers.Add((item2.Id.Entry, delta));
+                }
+            }
+
+            modifiers = modList;
+            __result = num;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyRewards), new[] { typeof(IRunState), typeof(Player), typeof(List<Reward>), typeof(AbstractRoom) })]
+    private static class HookModifyRewardsObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Player player, IEnumerable<AbstractModel> __result)
+        {
+            if (!RunManager.Instance.IsInProgress)
+                return;
+
+            foreach (var relic in __result.OfType<RelicModel>())
+            {
+                if (RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+                {
+                    tracker.OnModifiedRewards(player, relic, RelicStatsManager.ActiveRunStore);
+                }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyRestSiteHealRewards), new[] { typeof(IRunState), typeof(Player), typeof(List<Reward>), typeof(bool) })]
+    private static class HookModifyRestSiteHealRewardsObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Player player, IEnumerable<AbstractModel> __result)
+        {
+            if (!RunManager.Instance.IsInProgress)
+                return;
+
+            foreach (var relic in __result.OfType<RelicModel>())
+            {
+                if (RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+                {
+                    tracker.OnModifiedRestSiteHealRewards(player, relic, RelicStatsManager.ActiveRunStore);
+                }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterModifyingOrbPassiveTriggerCount), new[] { typeof(ICombatState), typeof(OrbModel), typeof(IEnumerable<AbstractModel>) })]
+    private static class HookAfterModifyingOrbPassiveTriggerCountObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(OrbModel orb, IEnumerable<AbstractModel> modifiers, ref Task __result)
+        {
+            if (!RunManager.Instance.IsInProgress)
+                return;
+
+            var relicModifiers = modifiers.OfType<RelicModel>().ToList();
+            if (relicModifiers.Count == 0)
+                return;
+
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                foreach (var relic in relicModifiers)
+                {
+                    var owner = RelicStatsManager.TryGetRelicOwner(relic);
+                    if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+                    {
+                        tracker.OnModifiedOrbPassiveTriggerCount(owner, relic, orb, RelicStatsManager.ActiveRunStore);
+                    }
+                }
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.ShouldPlayerResetEnergy), new[] { typeof(ICombatState), typeof(Player) })]
+    private static class HookShouldPlayerResetEnergyObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Player player, bool __result)
+        {
+            if (__result || !RunManager.Instance.IsInProgress || player.PlayerCombatState == null)
+                return;
+
+            int energyRetained = player.PlayerCombatState.Energy;
+            if (energyRetained <= 0)
+                return;
+
+            RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
+                tracker.OnPreventedEnergyReset(player, relic, energyRetained, RelicStatsManager.ActiveRunStore));
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCardPlayed), new[] { typeof(ICombatState), typeof(CardPlay) })]
+    private static class HookBeforeCardPlayedObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(CardPlay cardPlay, ref Task __result)
+        {
+            if (!RunManager.Instance.IsInProgress)
+                return;
+
+            var player = cardPlay.Card.Owner;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
+                    tracker.OnBeforeCardPlayed(player, relic, cardPlay, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterCardDrawn), new[]
+    {
+        typeof(ICombatState),
+        typeof(PlayerChoiceContext),
+        typeof(CardModel),
+        typeof(bool),
+    })]
+    private static class HookAfterCardDrawnObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(CardModel card, out int __state)
+        {
+            if (!RunManager.Instance.IsInProgress || card.EnergyCost.Canonical < 0)
+            {
+                __state = -1;
+                return;
+            }
+            __state = card.EnergyCost.GetWithModifiers(CostModifiers.Local);
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(CardModel card, int __state, ref Task __result)
+        {
+            if (__state < 0)
+                return;
+
+            int preCost = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                int newCost = card.EnergyCost.GetWithModifiers(CostModifiers.Local);
+                var player = card.Owner;
+                RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
+                    tracker.OnCardDrawn(player, relic, card, preCost, newCost, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(MerchantEntry), nameof(MerchantEntry.OnTryPurchaseUnsynchronized), new[] { typeof(MerchantInventory), typeof(bool) })]
+    private static class MerchantEntryBaseCostCapturePatch
+    {
+        private static readonly FieldInfo? CostField = AccessTools.Field(typeof(MerchantEntry), "_cost");
+        internal static readonly ConditionalWeakTable<MerchantEntry, StrongBox<int>> CapturedBaseCost = new();
+
+        [HarmonyPrefix]
+        private static void Prefix(MerchantEntry __instance, bool ignoreCost)
+        {
+            if (ignoreCost)
+            {
+                CapturedBaseCost.Remove(__instance);
+                return;
+            }
+
+            if (CostField?.GetValue(__instance) is int baseCost)
+            {
+                CapturedBaseCost.GetOrCreateValue(__instance).Value = baseCost;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterItemPurchased), new[] { typeof(IRunState), typeof(Player), typeof(MerchantEntry), typeof(int) })]
+    private static class HookAfterItemPurchasedObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Player player, MerchantEntry itemPurchased, int goldSpent, ref Task __result)
+        {
+            if (!RunManager.Instance.IsInProgress) return;
+            if (player.RunState.CurrentRoom is not MerchantRoom) return;
+            if (!MerchantEntryBaseCostCapturePatch.CapturedBaseCost.TryGetValue(itemPurchased, out var box))
+                return;
+
+            int baseCost = box.Value;
+            MerchantEntryBaseCostCapturePatch.CapturedBaseCost.Remove(itemPurchased);
+
+            int saved = Math.Max(0, baseCost - goldSpent);
+            if (saved <= 0) return;
+
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                var seenKeys = new HashSet<string>(StringComparer.Ordinal);
+                RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, _) =>
+                {
+                    if (seenKeys.Add(tracker.StorageKey))
+                    {
+                        tracker.OnShopItemPurchased(player, saved, RelicStatsManager.ActiveRunStore);
+                    }
+                });
+            });
+        }
+    }
+}
