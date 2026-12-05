@@ -33,7 +33,7 @@ Options:
   --patch <path>            Custom live SSE patch JSON fixture
   --no-patch                Skip the live SSE patch step
   --channel <id>            Override Twitch channel ID (default: auto-detected)
-  --out-dir <dir>           Output directory for screenshots and report.json
+  --out-dir <dir>           Output directory (default: .agents/skills/verify-extension/results/<timestamp>)
   --viewport <WxH>          Browser viewport (default: 1920x1080)
   --actions <file.mjs>      Custom Playwright verification module
   --skip-default-checks     Run only --actions without the built-in smoke checks
@@ -194,7 +194,7 @@ if [[ -n "${ACTIONS}" && ! -f "${ACTIONS}" ]]; then
 fi
 
 if [[ -z "${OUT_DIR}" ]]; then
-  OUT_DIR="/tmp/slay-the-relics-verify/$(date +%Y%m%d-%H%M%S)"
+  OUT_DIR="${SKILL_DIR}/results/$(date +%Y%m%d-%H%M%S)"
 fi
 mkdir -p "${OUT_DIR}"
 
@@ -338,6 +338,7 @@ BROWSER_ARGS=(
   --url "${PAGE_URL}"
   --backend-url "${BACKEND_URL}"
   --channel "${CHANNEL}"
+  --fixture "${FIXTURE}"
   --out-dir "${OUT_DIR}"
   --viewport "${VIEWPORT}"
 )

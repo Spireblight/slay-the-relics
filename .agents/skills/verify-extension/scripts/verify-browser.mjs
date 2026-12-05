@@ -22,6 +22,7 @@ function usage() {
     "  --out-dir <dir>           Output directory for screenshots and report.json (required)",
     "  --backend-url <url>       Backend URL for live SSE patch POSTs",
     "  --channel <id>            Twitch channel ID",
+    "  --fixture <path>          Initial game-state JSON fixture used for assertions",
     "  --patch <path>            Incremental patch JSON fixture to POST",
     "  --viewport <WxH>          Browser viewport (default: 1920x1080)",
     "  --chromium <path>         Path to Chromium executable",
@@ -38,6 +39,7 @@ function parseArgs(argv) {
     backendUrl: "",
     channel: "",
     outDir: "",
+    fixture: "",
     patch: "",
     viewport: "1920x1080",
     chromiumBin: process.env.CHROMIUM_BIN || "",
@@ -71,6 +73,9 @@ function parseArgs(argv) {
         break;
       case "--out-dir":
         opts.outDir = nextValue(arg, i++);
+        break;
+      case "--fixture":
+        opts.fixture = nextValue(arg, i++);
         break;
       case "--patch":
         opts.patch = nextValue(arg, i++);
@@ -175,15 +180,101 @@ async function waitForImagesLoaded(page, timeoutMs = 5000) {
 
 async function verifyTooltip(ctx, { locator, checkName, screenshotName }) {
   await locator.hover();
-  await ctx.page.waitForTimeout(250);
+  await ctx.page.locator("#root-tooltip").waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+  await ctx.page.waitForTimeout(150);
   const tipText = (await ctx.page.locator("#root-tooltip").textContent())?.trim() || "";
   ctx.addCheck(checkName, tipText.length > 0, tipText.slice(0, 120));
   await ctx.screenshot(screenshotName);
 }
 
 async function dismissTooltip(page) {
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(150);
+  const vp = page.viewportSize() || { width: 1920, height: 1080 };
+  await page.mouse.move(Math.floor(vp.width / 2), Math.floor(vp.height / 2));
+  await page.locator("#root-tooltip").waitFor({ state: "hidden", timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(100);
+}
+
+function loadJsonIfExists(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return null;
+  return JSON.parse(fs.readFileSync(filePath, "utf-8"));
+}
+
+function getStatsTip(payload, relicName) {
+  const tips = payload?.relicTipMap?.[relicName];
+  if (!Array.isArray(tips)) return null;
+  return tips.find((tip) => tip?.header === "Stats") || null;
+}
+
+function hasBbcodeColorTags(description) {
+  return /\[(gold|blue|red|green|purple)\].*?\[\/\1\]/.test(description || "");
+}
+
+function countExpectedBreaks(description) {
+  if (!description) return 0;
+  if (hasBbcodeColorTags(description)) {
+    return (description.match(/\n/g) || []).length;
+  }
+  return description.split(" ").filter((token) => token === "NL").length;
+}
+
+function stripBbcodeAndNormalize(description) {
+  return (description || "")
+    .replace(/\[\/?(?:gold|blue|red|green|purple)\]/g, "")
+    .replace(/\bNL\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function inspectStatsPowertip(page) {
+  return await page.evaluate(() => {
+    const powertips = Array.from(document.querySelectorAll("#root-tooltip .powertip"));
+    const statsCard = powertips.find(
+      (el) => el.querySelector(".powertip-header")?.textContent?.trim() === "Stats",
+    );
+    if (!statsCard) {
+      return {
+        found: false,
+        normalizedText: "",
+        brCount: 0,
+        colorSpanCount: 0,
+        hasRawBbcode: false,
+        hasRawNl: false,
+      };
+    }
+    const headerEl = statsCard.querySelector(".powertip-header");
+    const clone = statsCard.cloneNode(true);
+    clone.querySelector(".powertip-header")?.remove();
+    clone.querySelectorAll("br").forEach((br) => br.replaceWith(" "));
+    const bodyText = (clone.textContent || "").replace(/\s+/g, " ").trim();
+    return {
+      found: true,
+      header: headerEl?.textContent?.trim() || "",
+      normalizedText: bodyText,
+      brCount: statsCard.querySelectorAll("br").length,
+      colorSpanCount: statsCard.querySelectorAll(
+        ".sts2-blue, .sts2-gold, .sts2-green, .sts2-red, .sts2-purple",
+      ).length,
+      hasRawBbcode: /\[\/?(?:gold|blue|red|green|purple)\]/.test(bodyText),
+      hasRawNl: /\bNL\b/.test(bodyText),
+    };
+  });
+}
+
+function validateStatsPowertip(relicName, statsTip, info) {
+  const expectedBreaks = countExpectedBreaks(statsTip.description);
+  const expectsColor = hasBbcodeColorTags(statsTip.description);
+  const expectedText = stripBbcodeAndNormalize(statsTip.description);
+
+  const passed =
+    info.found &&
+    info.brCount >= expectedBreaks &&
+    (!expectsColor || info.colorSpanCount > 0) &&
+    !info.hasRawBbcode &&
+    !info.hasRawNl &&
+    info.normalizedText.includes(expectedText);
+
+  const details = `${relicName}: found=${info.found}, br=${info.brCount}/${expectedBreaks}, colorSpans=${info.colorSpanCount}, text="${info.normalizedText}"`;
+  return { passed, details };
 }
 
 async function verifyInitialOverlay(ctx) {
@@ -203,18 +294,58 @@ async function verifyInitialOverlay(ctx) {
 }
 
 async function verifyRelicAndHitboxTooltips(ctx) {
-  const firstRelic = ctx.page.locator("#relic-bar .hitbox").first();
-  if ((await firstRelic.count()) > 0) {
+  const relicLocators = ctx.page.locator("#relic-bar .hitbox");
+  const relicCount = await relicLocators.count();
+  const initialRelics = Array.isArray(ctx.initialFixture?.relics)
+    ? ctx.initialFixture.relics
+    : [];
+
+  if (relicCount > 0) {
     await verifyTooltip(ctx, {
-      locator: firstRelic,
+      locator: relicLocators.first(),
       checkName: "relic-tooltip",
       screenshotName: "02-relic-tooltip.png",
     });
+
+    const firstStatsTip =
+      initialRelics.length > 0 ? getStatsTip(ctx.initialFixture, initialRelics[0]) : null;
+    if (firstStatsTip) {
+      const info = await inspectStatsPowertip(ctx.page);
+      const { passed, details } = validateStatsPowertip(initialRelics[0], firstStatsTip, info);
+      ctx.addCheck("relic-stats-tooltip", passed, details);
+    }
+
+    const multiLineIdx = initialRelics.findIndex((name) => {
+      const tip = getStatsTip(ctx.initialFixture, name);
+      return tip && countExpectedBreaks(tip.description) > 0;
+    });
+    if (multiLineIdx >= 0 && multiLineIdx < relicCount) {
+      await dismissTooltip(ctx.page);
+      await verifyTooltip(ctx, {
+        locator: relicLocators.nth(multiLineIdx),
+        checkName: "relic-stats-multiline-tooltip",
+        screenshotName: "02b-relic-stats-tooltip.png",
+      });
+      const multiStatsTip = getStatsTip(ctx.initialFixture, initialRelics[multiLineIdx]);
+      const info = await inspectStatsPowertip(ctx.page);
+      const { passed, details } = validateStatsPowertip(
+        initialRelics[multiLineIdx],
+        multiStatsTip,
+        info,
+      );
+      const lastCheck = ctx.report.checks[ctx.report.checks.length - 1];
+      lastCheck.passed = lastCheck.passed && passed;
+      lastCheck.details = details;
+      if (!lastCheck.passed) {
+        ctx.report.ok = false;
+      }
+    }
   }
 
   const nonRelicHitboxes = ctx.page.locator(".App > div:not(#relic-bar) .hitbox");
   const nonRelicCount = await nonRelicHitboxes.count();
   if (nonRelicCount > 0) {
+    await dismissTooltip(ctx.page);
     const potionHitbox = nonRelicHitboxes.first();
     await verifyTooltip(ctx, {
       locator: potionHitbox,
@@ -224,6 +355,7 @@ async function verifyRelicAndHitboxTooltips(ctx) {
   }
 
   if (nonRelicCount > 1) {
+    await dismissTooltip(ctx.page);
     const combatOrStaticHitbox = nonRelicHitboxes.last();
     await verifyTooltip(ctx, {
       locator: combatOrStaticHitbox,
@@ -342,11 +474,49 @@ async function verifyLiveSsePatch(ctx) {
   await ctx.screenshot("09-after-patch.png");
 
   if (relicsAfter > 0) {
+    await dismissTooltip(ctx.page);
     await verifyTooltip(ctx, {
       locator: ctx.page.locator("#relic-bar .hitbox").last(),
       checkName: "patched-relic-tooltip",
       screenshotName: "10-patched-relic-tooltip.png",
     });
+
+    const patchedRelics = Array.isArray(patchedPayload.relics) ? patchedPayload.relics : [];
+    const lastRelicName = patchedRelics[patchedRelics.length - 1];
+    const lastStatsTip = lastRelicName ? getStatsTip(patchedPayload, lastRelicName) : null;
+    if (lastStatsTip) {
+      const info = await inspectStatsPowertip(ctx.page);
+      const { passed, details } = validateStatsPowertip(lastRelicName, lastStatsTip, info);
+      ctx.addCheck("patched-relic-stats-tooltip", passed, details);
+    }
+
+    const initialRelics = Array.isArray(ctx.initialFixture?.relics)
+      ? ctx.initialFixture.relics
+      : [];
+    const updatedIdx = patchedRelics.findIndex((name, idx) => {
+      if (initialRelics[idx] !== name) return false;
+      const beforeTip = getStatsTip(ctx.initialFixture, name);
+      const afterTip = getStatsTip(patchedPayload, name);
+      return beforeTip && afterTip && beforeTip.description !== afterTip.description;
+    });
+    if (updatedIdx >= 0 && updatedIdx < relicsAfter) {
+      const updatedName = patchedRelics[updatedIdx];
+      const updatedStatsTip = getStatsTip(patchedPayload, updatedName);
+      await dismissTooltip(ctx.page);
+      await verifyTooltip(ctx, {
+        locator: ctx.page.locator("#relic-bar .hitbox").nth(updatedIdx),
+        checkName: "patched-existing-relic-stats-updated",
+        screenshotName: "11-patched-existing-relic-stats.png",
+      });
+      const info = await inspectStatsPowertip(ctx.page);
+      const { passed, details } = validateStatsPowertip(updatedName, updatedStatsTip, info);
+      const lastCheck = ctx.report.checks[ctx.report.checks.length - 1];
+      lastCheck.passed = lastCheck.passed && passed;
+      lastCheck.details = details;
+      if (!lastCheck.passed) {
+        ctx.report.ok = false;
+      }
+    }
   }
 }
 
@@ -505,7 +675,8 @@ async function main() {
     await page.waitForTimeout(400);
     await waitForImagesLoaded(page);
 
-    const ctx = { page, report, opts, screenshot, addCheck };
+    const initialFixture = loadJsonIfExists(opts.fixture);
+    const ctx = { page, report, opts, initialFixture, screenshot, addCheck };
 
     if (!opts.skipDefaultChecks) {
       await runDefaultChecks(ctx);

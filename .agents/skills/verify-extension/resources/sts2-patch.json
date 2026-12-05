@@ -11,6 +11,8 @@
     "Burning Blood",
     "Vajra",
     "Anchor",
+    "Shuriken",
+    "Astrolabe",
     "Bag of Preparation"
   ],
   "baseRelicStats": {},
@@ -20,6 +22,10 @@
       {
         "header": "Burning Blood",
         "description": "At the end of combat, heal [green]6[/green] HP."
+      },
+      {
+        "header": "Stats",
+        "description": "HP healed: [blue]30[/blue]"
       }
     ],
     "Vajra": [
@@ -38,10 +44,38 @@
         "description": "Start each combat with [blue]10[/blue] [gold]Block[/gold]."
       }
     ],
+    "Shuriken": [
+      {
+        "header": "Shuriken",
+        "description": "Every time you play [blue]3[/blue] Attacks in a single turn, gain [blue]1[/blue] [gold]Strength[/gold]."
+      },
+      {
+        "header": "Strength",
+        "description": "Strength adds additional damage to Attacks."
+      },
+      {
+        "header": "Stats",
+        "description": "Strength gained: [blue]12[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]2[/blue]"
+      }
+    ],
+    "Astrolabe": [
+      {
+        "header": "Astrolabe",
+        "description": "Upon pickup, choose and [gold]Transform[/gold] [blue]3[/blue] cards, then [gold]Upgrade[/gold] them."
+      },
+      {
+        "header": "Stats",
+        "description": "Cards obtained: [gold]Pommel Strike+[/gold], [gold]Inflame+[/gold], [gold]Bash+[/gold]"
+      }
+    ],
     "Bag of Preparation": [
       {
         "header": "Bag of Preparation",
         "description": "At the start of each combat, draw [blue]2[/blue] additional cards."
+      },
+      {
+        "header": "Stats",
+        "description": "Cards drawn: [blue]4[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]2[/blue]"
       }
     ]
   },

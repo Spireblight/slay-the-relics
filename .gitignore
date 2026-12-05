@@ -455,4 +455,5 @@ frontend/*.py
 /sts2-mod/**/obj/*
 /sts2-mod/SlayTheRelicsExporter/bin/
 /sts2-mod/SlayTheRelicsExporter/obj/
+/.agents/skills/verify-extension/results/
 /StsRelicStats/

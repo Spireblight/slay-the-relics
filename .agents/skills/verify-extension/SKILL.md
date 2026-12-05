@@ -18,14 +18,16 @@ bash .agents/skills/verify-extension/scripts/verify.sh
 
 Run `bash .agents/skills/verify-extension/scripts/verify.sh --help` for all options (`--game sts1|sts2`, `--fixture`, `--patch`, `--no-patch`, `--actions`, `--out-dir`, `--reuse-running`, `--serve-only`, etc.).
 
-The script starts ephemeral backend and Vite servers, seeds the fixture for your resolved channel, runs Playwright + CDP checks, writes `report.json` and PNG screenshots to the output directory, and tears down cleanly. It exits non-zero on any failed check, console/page error, failed request, HTTP `>=400`, or broken `<img>`.
+The script starts ephemeral backend and Vite servers, seeds the fixture for your resolved channel, runs Playwright + CDP checks, writes `report.json`, logs, and PNG screenshots to `.agents/skills/verify-extension/results/<timestamp>` by default (gitignored), and tears down cleanly. It exits non-zero on any failed check, console/page error, failed request, HTTP `>=400`, or broken `<img>`.
+
+With the default `--game sts2` fixtures, verification also checks STS2 Relic Stats rendering in `relicTipMap` (`Stats` sub-tooltips, multi-line `<br>` breaks, BBCode colour spans, and live SSE stat increments).
 
 ## Visual Inspection (Required for UI Changes)
 
 Text summaries and `report.json` do not catch layout regressions. After running `verify.sh`:
 
 1. Read `report.json` in the output directory if any check failed or produced warnings.
-2. Open the relevant captured PNGs directly with `read_file` to inspect alignment, clipped or wrapped text, tooltip placement, card renders, and map canvas output.
+2. Open the relevant captured PNGs directly with `read_file` to inspect alignment, clipped or wrapped text, tooltip placement, relic stats formatting (`02-relic-tooltip.png`, `02b-relic-stats-tooltip.png`, `10-patched-relic-tooltip.png`, `11-patched-existing-relic-stats.png`), card renders, and map canvas output.
 3. If the user supplied a reference screenshot or recording, compare the rendered PNGs against it before finishing.
 
 ## Ad-Hoc State Updates & Custom Checks
