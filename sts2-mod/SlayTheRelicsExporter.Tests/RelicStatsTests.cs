@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly127Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly131Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(127, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(131, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -38,6 +38,10 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.WhiteStar));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.Storyteller));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.LeafyPoultice));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.DingyRug));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsTooth));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.SpikedGauntlets));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Storybook));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -553,5 +557,48 @@ public class RelicStatsTests
         var cards = store.GetOrCreatePlayer(1UL).Relics[RelicStatIds.PandorasBox].Cards;
         Assert.NotNull(cards);
         Assert.Equal(new[] { "Bash+", "Inflame+" }, cards);
+    }
+
+    [Fact]
+    public void Formatter_Group10TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PaelsTooth);
+        store.AppendCards(1UL, RelicStatIds.PaelsTooth, new[] { "Bash+", "Shrug It Off+" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.DingyRug);
+        store.IncrementAmount(1UL, RelicStatIds.DingyRug, 5);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Storybook);
+        store.IncrementAmount(1UL, RelicStatIds.Storybook, 6);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.SpikedGauntlets);
+        store.IncrementAmount(1UL, RelicStatIds.SpikedGauntlets, 3);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.PaelsTooth,
+            RelicStatIds.DingyRug,
+            RelicStatIds.Storybook,
+            RelicStatIds.SpikedGauntlets,
+        };
+
+        Assert.Equal(
+            "Cards upgraded: [gold]Bash+[/gold], [gold]Shrug It Off+[/gold]",
+            RelicStatFormatter.Format(p, RelicStatIds.PaelsTooth, owned));
+        Assert.Equal(
+            "Colorless cards generated: [blue]5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.DingyRug, owned));
+        Assert.Equal(
+            "Max HP lost: [blue]6[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Storybook, owned));
+        Assert.Equal(
+            "Energy lost: [blue]3[/blue]\nPer turn: [blue]0.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.SpikedGauntlets, owned));
     }
 }

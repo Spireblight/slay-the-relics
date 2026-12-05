@@ -58,6 +58,7 @@ internal abstract class RelicStatTracker
     public virtual void OnBlockGained(Player owner, AbstractModel sourceModel, Creature target, int blockGained, RunRelicStatsStore store) { }
     public virtual void OnHealed(Player owner, AbstractModel sourceModel, Creature target, int hpGained, RunRelicStatsStore store) { }
     public virtual void OnMaxHpGained(Player owner, AbstractModel sourceModel, Creature target, int maxHpGained, RunRelicStatsStore store) { }
+    public virtual void OnMaxHpLost(Player owner, AbstractModel sourceModel, Creature target, int maxHpLost, RunRelicStatsStore store) { }
     public virtual void OnGoldGained(Player owner, AbstractModel sourceModel, int goldGained, RunRelicStatsStore store) { }
     public virtual void OnGoldLost(Player owner, AbstractModel sourceModel, int goldLost, RunRelicStatsStore store) { }
     public virtual void OnEnergyGained(Player owner, AbstractModel sourceModel, int energyGained, RunRelicStatsStore store) { }

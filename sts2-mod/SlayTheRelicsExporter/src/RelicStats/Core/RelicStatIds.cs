@@ -8,6 +8,7 @@ namespace SlayTheRelicsExporter.RelicStats.Core;
 public enum RelicStatKind
 {
     SingleInt,
+    TurnExtendedInt,
     CombatExtendedInt,
     GremlinHorn,
     Snecko,
@@ -159,6 +160,10 @@ public static class RelicStatIds
     public const string WhiteStar = "WHITE_STAR";
     public const string WhittlingKnife = "WHITTLING_KNIFE";
     public const string YummyCookie = "YUMMY_COOKIE";
+    public const string DingyRug = "DINGY_RUG";
+    public const string PaelsTooth = "PAELS_TOOTH";
+    public const string SpikedGauntlets = "SPIKED_GAUNTLETS";
+    public const string Storybook = "STORYBOOK";
 
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
@@ -309,6 +314,10 @@ public static class RelicStatIds
             [SandCastle] = new(SandCastle, RelicStatKind.CardList, "Cards upgraded: "),
             [WarHammer] = new(WarHammer, RelicStatKind.CardList, "Cards upgraded: "),
             [YummyCookie] = new(YummyCookie, RelicStatKind.CardList, "Cards upgraded: "),
+            [DingyRug] = new(DingyRug, RelicStatKind.SingleInt, "Colorless cards generated: "),
+            [PaelsTooth] = new(PaelsTooth, RelicStatKind.CardList, "Cards upgraded: "),
+            [SpikedGauntlets] = new(SpikedGauntlets, RelicStatKind.TurnExtendedInt, "Energy lost: "),
+            [Storybook] = new(Storybook, RelicStatKind.SingleInt, "Max HP lost: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

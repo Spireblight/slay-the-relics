@@ -47,6 +47,7 @@ public static class RelicStatFormatter
         return def.Kind switch
         {
             RelicStatKind.SingleInt => $"{def.Label}{Blue(record.Amount)}",
+            RelicStatKind.TurnExtendedInt => FormatTurnExtended(def.Label, record.Amount, totalTurns),
             RelicStatKind.CombatExtendedInt => FormatCombatExtended(def.Label, record.Amount, totalCombats, totalTurns),
             RelicStatKind.GremlinHorn => FormatGremlinHorn(record.Amount, record.SecondaryAmount, totalCombats),
             RelicStatKind.Snecko => FormatSnecko(record.Buckets),
@@ -58,6 +59,12 @@ public static class RelicStatFormatter
             RelicStatKind.SealOfGold => FormatSealOfGold(record.Amount, record.SecondaryAmount, totalCombats, totalTurns),
             _ => "",
         };
+    }
+
+    private static string FormatTurnExtended(string label, int amount, int totalTurns)
+    {
+        double perTurn = (double)amount / totalTurns;
+        return $"{label}{Blue(amount)}\nPer turn: {BlueDecimal(perTurn)}";
     }
 
     private static string FormatCombatExtended(string label, int amount, int totalCombats, int totalTurns)

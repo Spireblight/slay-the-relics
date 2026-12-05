@@ -197,6 +197,45 @@ internal static class EngineObservers
         }
     }
 
+    [HarmonyPatch(typeof(CreatureCmd), nameof(CreatureCmd.LoseMaxHp), new[] { typeof(PlayerChoiceContext), typeof(Creature), typeof(decimal), typeof(CardModel) })]
+    private static class CreatureCmdLoseMaxHpObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(
+            PlayerChoiceContext? choiceContext,
+            Creature creature,
+            CardModel? cardSource,
+            out (AbstractModel Source, int Before)? __state)
+        {
+            if (!RelicStatsManager.IsTrackingActive)
+            {
+                __state = null;
+                return;
+            }
+
+            AbstractModel? source = (AbstractModel?)cardSource ?? ActiveModelStack.ResolveActiveModel(choiceContext);
+            __state = source != null
+                ? (source, creature.MaxHp)
+                : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(Creature creature, (AbstractModel Source, int Before)? __state, ref Task __result)
+        {
+            if (__state == null) return;
+            var (source, before) = __state.Value;
+            __result = AsyncTaskTracker.WrapTask(__result, () =>
+            {
+                if (!RelicStatsManager.IsTrackingActive) return;
+                int lost = Math.Max(0, before - creature.MaxHp);
+                if (lost <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnMaxHpLost(owner, model, creature, lost, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
     [HarmonyPatch(typeof(PlayerCmd), nameof(PlayerCmd.GainGold), new[] { typeof(decimal), typeof(Player), typeof(bool) })]
     private static class PlayerCmdGainGoldObserver
     {
