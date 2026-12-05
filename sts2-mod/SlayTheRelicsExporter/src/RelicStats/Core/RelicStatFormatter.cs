@@ -82,16 +82,23 @@ public static class RelicStatFormatter
         int c1 = GetBucket(buckets, 1);
         int c2 = GetBucket(buckets, 2);
         int c3 = GetBucket(buckets, 3);
-        int totalDiscount = GetBucket(buckets, 4);
-        int totalCards = Math.Max(1, c0 + c1 + c2 + c3);
+        int c4 = GetBucket(buckets, 4);
+        int totalDiscount = GetBucket(buckets, 5);
+        int totalCards = Math.Max(1, c0 + c1 + c2 + c3 + c4);
         double avgDiscount = (double)totalDiscount / totalCards;
 
-        return $"Card cost counts:\n" +
-               $"0 energy: {Blue(c0)}\n" +
-               $"1 energy: {Blue(c1)}\n" +
-               $"2 energy: {Blue(c2)}\n" +
-               $"3 energy: {Blue(c3)}\n" +
-               $"Average discount: {BlueDecimal(avgDiscount)}";
+        var sb = new StringBuilder();
+        sb.Append($"Card cost counts:\n" +
+                  $"0 energy: {Blue(c0)}\n" +
+                  $"1 energy: {Blue(c1)}\n" +
+                  $"2 energy: {Blue(c2)}\n" +
+                  $"3 energy: {Blue(c3)}\n");
+        if (c4 > 0)
+        {
+            sb.Append($"4 energy: {Blue(c4)}\n");
+        }
+        sb.Append($"Average discount: {BlueDecimal(avgDiscount)}");
+        return sb.ToString();
     }
 
     private static string FormatOrbs(int totalTriggered, int[]? buckets)

@@ -119,6 +119,43 @@ public class RelicStatsTests
     }
 
     [Fact]
+    public void Formatter_SneckoEye_ShowsFourEnergyWhenNonZero_AndKeepsAverageDiscountAccurate()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+        store.RecordRelicObtained(1UL, RelicStatIds.SneckoEye);
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 0, 1); // +1
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 1, 2); // +1
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 4, 2); // Spiked Gauntlets Power (eff. orig 2 -> 4): -2
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 2, 4); // Spiked Gauntlets Power (eff. orig 4 -> 2): +2
+        // Total discount = +1 +1 -2 +2 = +2 across 4 cards = 0.5
+
+        var owned = new HashSet<string> { RelicStatIds.SneckoEye };
+        Assert.Equal(
+            "Card cost counts:\n0 energy: [blue]1[/blue]\n1 energy: [blue]1[/blue]\n2 energy: [blue]1[/blue]\n3 energy: [blue]0[/blue]\n4 energy: [blue]1[/blue]\nAverage discount: [blue]0.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.SneckoEye, owned));
+    }
+
+    [Fact]
+    public void SneckoEye_JsonRoundTrip_PreservesOrderedBucketsAndDiscount()
+    {
+        var store = new RunRelicStatsStore();
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 4, 3); // -1 across 1 card
+        store.RecordSneckoDraw(1UL, RelicStatIds.SneckoEye, 1, 3); // +2 -> total +1 across 2 cards = 0.5
+        using (var doc = JsonDocument.Parse(store.ToJsonObject().ToJsonString()))
+        {
+            var restored = RunRelicStatsStore.FromJsonElement(doc.RootElement);
+            var player = restored.GetOrCreatePlayer(1UL);
+            Assert.Equal(new[] { 0, 1, 0, 0, 1, 1 }, player.Relics[RelicStatIds.SneckoEye].Buckets);
+
+            var owned = new HashSet<string> { RelicStatIds.SneckoEye };
+            Assert.Equal(
+                "Card cost counts:\n0 energy: [blue]0[/blue]\n1 energy: [blue]1[/blue]\n2 energy: [blue]0[/blue]\n3 energy: [blue]0[/blue]\n4 energy: [blue]1[/blue]\nAverage discount: [blue]0.5[/blue]",
+                RelicStatFormatter.Format(player, RelicStatIds.SneckoEye, owned));
+        }
+    }
+
+    [Fact]
     public void Formatter_OrbRelics_IncludeGlassOrbs()
     {
         var store = new RunRelicStatsStore();

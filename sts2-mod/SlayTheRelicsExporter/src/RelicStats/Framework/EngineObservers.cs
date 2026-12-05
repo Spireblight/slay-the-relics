@@ -643,7 +643,7 @@ internal static class EngineObservers
         [HarmonyPrefix]
         private static void Prefix(CardModel card, out int __state)
         {
-            if (!RunManager.Instance.IsInProgress || card.EnergyCost.Canonical < 0)
+            if (!RunManager.Instance.IsInProgress || card.EnergyCost.Canonical < 0 || card.EnergyCost.CostsX)
             {
                 __state = -1;
                 return;

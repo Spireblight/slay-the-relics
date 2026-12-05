@@ -221,7 +221,7 @@ internal abstract class SneckoRelicStat<TRelic> : RelicStatTracker<TRelic> where
 
     public override void OnCardDrawn(Player owner, RelicModel relic, CardModel card, int preCost, int newCost, RunRelicStatsStore store)
     {
-        if (card.Owner != owner || card.EnergyCost.Canonical < 0 || !owner.Creature.HasPower<ConfusedPower>())
+        if (card.Owner != owner || card.EnergyCost.Canonical < 0 || card.EnergyCost.CostsX || !owner.Creature.HasPower<ConfusedPower>())
             return;
 
         if (!OriginalCosts.TryGetValue(owner.NetId, out var map))
@@ -236,7 +236,21 @@ internal abstract class SneckoRelicStat<TRelic> : RelicStatTracker<TRelic> where
             map[card] = originalCost;
         }
 
-        store.RecordSneckoDraw(owner.NetId, StorageKey, newCost, originalCost);
+        int effectiveNewCost = ApplyRelicCombatCostModifiers(owner, card, newCost);
+        int effectiveOriginalCost = ApplyRelicCombatCostModifiers(owner, card, originalCost);
+        store.RecordSneckoDraw(owner.NetId, StorageKey, effectiveNewCost, effectiveOriginalCost);
+    }
+
+    // Apply relic TryModifyEnergyCostInCombat modifiers (e.g. Spiked Gauntlets +1 on Powers) without running
+    // TryModifyEnergyCostInCombatLate, so temporary zero-cost powers/relics don't skew Snecko rolls.
+    private static int ApplyRelicCombatCostModifiers(Player owner, CardModel card, int baseCost)
+    {
+        decimal cost = baseCost;
+        foreach (var ownedRelic in owner.Relics)
+        {
+            ownedRelic.TryModifyEnergyCostInCombat(card, cost, out cost);
+        }
+        return Math.Max(0, (int)cost);
     }
 }
 

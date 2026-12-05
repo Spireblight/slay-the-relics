@@ -147,17 +147,17 @@ public sealed class RunRelicStatsStore
 
     public void RecordSneckoDraw(ulong netId, string relicEntry, int newCost, int originalCost)
     {
-        if (newCost < 0 || newCost > 3) return;
+        if (newCost < 0 || newCost > 4) return;
         var record = GetOrCreatePlayer(netId).GetOrCreateRecord(relicEntry);
-        record.Buckets ??= new int[5];
-        if (record.Buckets.Length < 5)
+        record.Buckets ??= new int[6];
+        if (record.Buckets.Length < 6)
         {
-            var resized = new int[5];
+            var resized = new int[6];
             Array.Copy(record.Buckets, resized, record.Buckets.Length);
             record.Buckets = resized;
         }
         record.Buckets[newCost] += 1;
-        record.Buckets[4] += originalCost - newCost;
+        record.Buckets[5] += originalCost - newCost;
     }
 
     public void RecordOrbTrigger(ulong netId, string relicEntry, int orbBucketIndex)
