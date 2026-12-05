@@ -1,4 +1,4 @@
-.PHONY: dev dev-twitch build-sts2-mod test
+.PHONY: dev dev-twitch build-sts2-mod relic-stats-status test
 
 # Start Redis, Go backend (air hot-reload), and Vite frontend (HMR) in local SSE mode.
 # Override transport with: make dev PUBSUB=twitch
@@ -13,6 +13,10 @@ dev-twitch:
 # Override destination with: make build-sts2-mod STS2_MODS_DIR=/path/to/mods
 build-sts2-mod:
 	@./scripts/build-sts2-mod.sh
+
+# Regenerate sts2-mod/RELIC_STATS_STATUS.md from the local Slay the Spire 2 install.
+relic-stats-status:
+	@./scripts/update-relic-stats-status.py
 
 # Run unit tests across backend, STS2 mod, and extension.
 test:
