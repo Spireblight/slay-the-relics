@@ -1,11 +1,7 @@
 name: Build Mod
+# Disabled automatically while SlayTheRelicsExporter targets local STS2 game assemblies.
 on:
-  push:
-    branches: [ "master" ]
-    paths: [ "sts2-mod/**" ]
-  pull_request:
-    branches: [ "master" ]
-    paths: [ "sts2-mod/**" ]
+  workflow_dispatch:
 
 permissions:
   contents: read

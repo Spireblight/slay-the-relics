@@ -434,8 +434,8 @@ yarn build
 ```bash
 cd sts2-mod/SlayTheRelicsExporter
 
-# Optional: configure local STS2 game/mods directories in Directory.Build.props
-# (falls back to BSchneppe.Sts2.ReferenceAssemblies NuGet package in CI when STS2GameDir is absent):
+# Optional: override the local STS2 game/mods directories in Directory.Build.props or -p:STS2GameDir=...
+# (standard Steam install paths are auto-detected):
 # <Project><PropertyGroup><STS2GameDir>/path/to/game/data</STS2GameDir></PropertyGroup></Project>
 
 # Run unit tests

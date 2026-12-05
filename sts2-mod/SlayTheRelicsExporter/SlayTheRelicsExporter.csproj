@@ -7,11 +7,16 @@
     <RootNamespace>SlayTheRelicsExporter</RootNamespace>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="BSchneppe.Sts2.ReferenceAssemblies" Version="0.111.0-beta-41cef1ea"
-                      Condition="!Exists('$(STS2GameDir)/sts2.dll')"
-                      PrivateAssets="All" />
-  </ItemGroup>
+  <PropertyGroup>
+    <STS2GameDir Condition="'$(STS2GameDir)' == '' And '$(HOME)' != '' And Exists('$(HOME)/.local/share/Steam/steamapps/common/Slay the Spire 2/data_sts2_linuxbsd_x86_64/sts2.dll')">$(HOME)/.local/share/Steam/steamapps/common/Slay the Spire 2/data_sts2_linuxbsd_x86_64</STS2GameDir>
+    <STS2GameDir Condition="'$(STS2GameDir)' == '' And '$(HOME)' != '' And Exists('$(HOME)/.steam/steam/steamapps/common/Slay the Spire 2/data_sts2_linuxbsd_x86_64/sts2.dll')">$(HOME)/.steam/steam/steamapps/common/Slay the Spire 2/data_sts2_linuxbsd_x86_64</STS2GameDir>
+    <STS2GameDir Condition="'$(STS2GameDir)' == '' And '$(HOME)' != '' And Exists('$(HOME)/Library/Application Support/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_arm64/sts2.dll')">$(HOME)/Library/Application Support/Steam/steamapps/common/Slay the Spire 2/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_arm64</STS2GameDir>
+    <STS2GameDir Condition="'$(STS2GameDir)' == '' And Exists('C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2/data_sts2_windows_x86_64/sts2.dll')">C:/Program Files (x86)/Steam/steamapps/common/Slay the Spire 2/data_sts2_windows_x86_64</STS2GameDir>
+  </PropertyGroup>
+
+  <Target Name="ValidateSTS2GameDir" BeforeTargets="BeforeBuild" Condition="!Exists('$(STS2GameDir)/sts2.dll')">
+    <Error Text="Could not locate local Slay the Spire 2 data directory containing sts2.dll (STS2GameDir='$(STS2GameDir)'). Set &lt;STS2GameDir&gt; in Directory.Build.props or pass -p:STS2GameDir=/path/to/data/dir." />
+  </Target>
 
   <ItemGroup Condition="Exists('$(STS2GameDir)/sts2.dll')">
     <Reference Include="sts2">
