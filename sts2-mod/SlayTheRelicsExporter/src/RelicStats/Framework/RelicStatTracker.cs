@@ -68,6 +68,8 @@ internal abstract class RelicStatTracker
     public virtual void OnCardMadeFree(Player owner, AbstractModel sourceModel, CardModel card, int energySaved, int starsSaved, RunRelicStatsStore store) { }
     public virtual void OnCardsTransformed(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store) { }
     public virtual void OnCardsUpgraded(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store) { }
+    public virtual void OnPotionProcured(Player owner, AbstractModel sourceModel, PotionModel potion, RunRelicStatsStore store) { }
+    public virtual void OnCardExhausted(Player owner, AbstractModel sourceModel, CardModel card, RunRelicStatsStore store) { }
 
     public virtual void OnBeforeCardPlayed(Player owner, RelicModel relic, CardPlay cardPlay, RunRelicStatsStore store) { }
     public virtual void OnCardDrawn(Player owner, RelicModel relic, CardModel card, int preCost, int newCost, RunRelicStatsStore store) { }

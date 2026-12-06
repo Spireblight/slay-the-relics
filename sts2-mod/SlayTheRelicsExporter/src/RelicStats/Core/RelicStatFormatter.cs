@@ -57,6 +57,8 @@ public static class RelicStatFormatter
             RelicStatKind.WhiteBeast => $"{def.Label}{BlueDecimal(record.WhiteBeast?.ExpectedExtraPotions ?? 0.0)}",
             RelicStatKind.CardList => FormatCardList(def.Label, record.Cards),
             RelicStatKind.SealOfGold => FormatSealOfGold(record.Amount, record.SecondaryAmount, totalCombats, totalTurns),
+            RelicStatKind.CombatOnlyInt => FormatCombatOnly(def.Label, record.Amount, totalCombats),
+            RelicStatKind.PaelsEye => FormatPaelsEye(record.Amount, record.SecondaryAmount),
             _ => "",
         };
     }
@@ -73,6 +75,15 @@ public static class RelicStatFormatter
         double perCombat = (double)amount / totalCombats;
         return $"{label}{Blue(amount)}\nPer turn: {BlueDecimal(perTurn)}\nPer combat: {BlueDecimal(perCombat)}";
     }
+
+    private static string FormatCombatOnly(string label, int amount, int totalCombats)
+    {
+        double perCombat = (double)amount / totalCombats;
+        return $"{label}{Blue(amount)}\nPer combat: {BlueDecimal(perCombat)}";
+    }
+
+    private static string FormatPaelsEye(int timesUsed, int cardsExhausted) =>
+        $"Times used: {Blue(timesUsed)}\nCards exhausted: {Blue(cardsExhausted)}";
 
     private static string FormatGremlinHorn(int cardsDrawn, int energyGained, int totalCombats)
     {

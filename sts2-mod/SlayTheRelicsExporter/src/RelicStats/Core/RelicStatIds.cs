@@ -18,6 +18,8 @@ public enum RelicStatKind
     WhiteBeast,
     CardList,
     SealOfGold,
+    CombatOnlyInt,
+    PaelsEye,
 }
 
 public sealed record RelicStatDefinition(
@@ -173,6 +175,17 @@ public static class RelicStatIds
     public const string RainbowRing = "RAINBOW_RING";
     public const string ReptileTrinket = "REPTILE_TRINKET";
     public const string RuinedHelmet = "RUINED_HELMET";
+
+    // Group 9 tracked relics
+    public const string DelicateFrond = "DELICATE_FROND";
+    public const string PetrifiedToad = "PETRIFIED_TOAD";
+    public const string TinyMailbox = "TINY_MAILBOX";
+    public const string PaelsWing = "PAELS_WING";
+    public const string LastingCandy = "LASTING_CANDY";
+    public const string Driftwood = "DRIFTWOOD";
+    public const string PaelsEyeEntry = "PAELS_EYE";
+    public const string Thumbscrew = "THUMBSCREW";
+    public const string RoyalPoison = "ROYAL_POISON";
 
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
@@ -336,6 +349,17 @@ public static class RelicStatIds
             [RainbowRing] = new(RainbowRing, RelicStatKind.CombatExtendedInt, "Strength/Dexterity gained: "),
             [ReptileTrinket] = new(ReptileTrinket, RelicStatKind.CombatExtendedInt, "Strength gained: "),
             [RuinedHelmet] = new(RuinedHelmet, RelicStatKind.CombatExtendedInt, "Strength gained: "),
+
+            // Group 9
+            [DelicateFrond] = new(DelicateFrond, RelicStatKind.SingleInt, "Potions generated: "),
+            [PetrifiedToad] = new(PetrifiedToad, RelicStatKind.SingleInt, "Potion-Shaped Rocks generated: "),
+            [TinyMailbox] = new(TinyMailbox, RelicStatKind.SingleInt, "Potions generated: "),
+            [PaelsWing] = new(PaelsWing, RelicStatKind.SingleInt, "Relics generated: "),
+            [LastingCandy] = new(LastingCandy, RelicStatKind.SingleInt, "Extra cards generated: "),
+            [Driftwood] = new(Driftwood, RelicStatKind.SingleInt, "Times rerolled: "),
+            [PaelsEyeEntry] = new(PaelsEyeEntry, RelicStatKind.PaelsEye, ""),
+            [Thumbscrew] = new(Thumbscrew, RelicStatKind.CombatOnlyInt, "Extra hits generated: "),
+            [RoyalPoison] = new(RoyalPoison, RelicStatKind.SingleInt, "HP lost: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

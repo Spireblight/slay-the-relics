@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly138Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly147Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(138, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(147, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -49,6 +49,15 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.RainbowRing));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.ReptileTrinket));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.RuinedHelmet));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.DelicateFrond));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PetrifiedToad));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.TinyMailbox));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsWing));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.LastingCandy));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Driftwood));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsEyeEntry));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Thumbscrew));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.RoyalPoison));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -59,6 +68,7 @@ public class RelicStatsTests
         Assert.False(RelicStatIds.IsTracked("CERAMIC_FISH"));
         Assert.False(RelicStatIds.IsTracked("FROZEN_EYE"));
         Assert.False(RelicStatIds.IsTracked("BOTTLED_FLAME"));
+        Assert.False(RelicStatIds.IsTracked("WUPPY"));
     }
 
     [Fact]
@@ -667,5 +677,70 @@ public class RelicStatsTests
         Assert.Equal(
             "Strength gained: [blue]8[/blue]\nPer turn: [blue]0.667[/blue]\nPer combat: [blue]2[/blue]",
             RelicStatFormatter.Format(p, RelicStatIds.RuinedHelmet, owned));
+    }
+
+    [Fact]
+    public void Formatter_Group9TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.DelicateFrond);
+        store.IncrementAmount(1UL, RelicStatIds.DelicateFrond, 4);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PetrifiedToad);
+        store.IncrementAmount(1UL, RelicStatIds.PetrifiedToad, 7);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.TinyMailbox);
+        store.IncrementAmount(1UL, RelicStatIds.TinyMailbox, 3);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PaelsWing);
+        store.IncrementAmount(1UL, RelicStatIds.PaelsWing, 2);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.LastingCandy);
+        store.IncrementAmount(1UL, RelicStatIds.LastingCandy, 5);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Driftwood);
+        store.IncrementAmount(1UL, RelicStatIds.Driftwood, 6);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PaelsEyeEntry);
+        store.IncrementAmount(1UL, RelicStatIds.PaelsEyeEntry, 3);
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.PaelsEyeEntry, 11);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Thumbscrew);
+        store.IncrementAmount(1UL, RelicStatIds.Thumbscrew, 10);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.RoyalPoison);
+        store.IncrementAmount(1UL, RelicStatIds.RoyalPoison, 12);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.DelicateFrond,
+            RelicStatIds.PetrifiedToad,
+            RelicStatIds.TinyMailbox,
+            RelicStatIds.PaelsWing,
+            RelicStatIds.LastingCandy,
+            RelicStatIds.Driftwood,
+            RelicStatIds.PaelsEyeEntry,
+            RelicStatIds.Thumbscrew,
+            RelicStatIds.RoyalPoison,
+        };
+
+        Assert.Equal("Potions generated: [blue]4[/blue]", RelicStatFormatter.Format(p, RelicStatIds.DelicateFrond, owned));
+        Assert.Equal("Potion-Shaped Rocks generated: [blue]7[/blue]", RelicStatFormatter.Format(p, RelicStatIds.PetrifiedToad, owned));
+        Assert.Equal("Potions generated: [blue]3[/blue]", RelicStatFormatter.Format(p, RelicStatIds.TinyMailbox, owned));
+        Assert.Equal("Relics generated: [blue]2[/blue]", RelicStatFormatter.Format(p, RelicStatIds.PaelsWing, owned));
+        Assert.Equal("Extra cards generated: [blue]5[/blue]", RelicStatFormatter.Format(p, RelicStatIds.LastingCandy, owned));
+        Assert.Equal("Times rerolled: [blue]6[/blue]", RelicStatFormatter.Format(p, RelicStatIds.Driftwood, owned));
+        Assert.Equal(
+            "Times used: [blue]3[/blue]\nCards exhausted: [blue]11[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.PaelsEyeEntry, owned));
+        Assert.Equal(
+            "Extra hits generated: [blue]10[/blue]\nPer combat: [blue]2.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Thumbscrew, owned));
+        Assert.Equal("HP lost: [blue]12[/blue]", RelicStatFormatter.Format(p, RelicStatIds.RoyalPoison, owned));
     }
 }

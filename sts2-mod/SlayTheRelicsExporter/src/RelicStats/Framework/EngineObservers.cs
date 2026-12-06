@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Gold;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
@@ -847,6 +848,48 @@ internal static class EngineObservers
                         tracker.OnShopItemPurchased(player, saved, RelicStatsManager.ActiveRunStore);
                     }
                 });
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(PotionCmd), nameof(PotionCmd.TryToProcure), new[] { typeof(PotionModel), typeof(Player), typeof(int) })]
+    private static class PotionCmdTryToProcureObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(out AbstractModel? __state) =>
+            __state = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
+
+        [HarmonyPostfix]
+        private static void Postfix(PotionModel potion, AbstractModel? __state, ref Task<PotionProcureResult> __result)
+        {
+            if (__state == null) return;
+            var source = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, result =>
+            {
+                if (!RelicStatsManager.IsTrackingActive || !result.success) return;
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnPotionProcured(owner, model, potion, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(CardCmd), nameof(CardCmd.Exhaust), new[] { typeof(PlayerChoiceContext), typeof(CardModel), typeof(bool), typeof(bool) })]
+    private static class CardCmdExhaustObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(PlayerChoiceContext? choiceContext, out AbstractModel? __state) =>
+            __state = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(choiceContext) : null;
+
+        [HarmonyPostfix]
+        private static void Postfix(CardModel card, AbstractModel? __state, ref Task<CardPileAddResult?> __result)
+        {
+            if (__state == null) return;
+            var source = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, result =>
+            {
+                if (!RelicStatsManager.IsTrackingActive || result is not { success: true }) return;
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnCardExhausted(owner, model, card, RelicStatsManager.ActiveRunStore));
             });
         }
     }
