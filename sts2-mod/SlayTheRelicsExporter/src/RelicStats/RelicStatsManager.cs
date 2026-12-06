@@ -90,6 +90,9 @@ internal static class RelicStatsManager
     private static RunHistory? _preloadHistory;
     private static Task? _preloadTask;
 
+    [ThreadStatic]
+    private static RunRelicStatsStore? _pendingHistoryStore;
+
     public static RunRelicStatsStore ActiveRunStore => _activeRunStore;
     public static bool IsEnabled => SlayTheRelicsExporterMod.CurrentConfig?.EnableRelicStats == true;
     public static bool IsTrackingActive => IsEnabled && RunManager.Instance.IsInProgress;
@@ -167,6 +170,29 @@ internal static class RelicStatsManager
             return staged;
         }
         return _activeRunStore;
+    }
+
+    public static RunRelicStatsStore? PendingHistoryStore => _pendingHistoryStore;
+
+    public static RunRelicStatsStore? TryGetStoreForHistory(SerializableRun save)
+    {
+        if (StagedSaveStores.TryGetValue(save, out var staged))
+        {
+            return staged;
+        }
+        return RunManager.Instance.IsInProgress ? _activeRunStore : null;
+    }
+
+    public static RunRelicStatsStore? PushPendingHistoryStore(RunRelicStatsStore? store)
+    {
+        var previous = _pendingHistoryStore;
+        _pendingHistoryStore = store;
+        return previous;
+    }
+
+    public static void PopPendingHistoryStore(RunRelicStatsStore? previous)
+    {
+        _pendingHistoryStore = previous;
     }
 
     public static void StageLoadedRunHistory(RunHistory history, JsonElement? statsElement)

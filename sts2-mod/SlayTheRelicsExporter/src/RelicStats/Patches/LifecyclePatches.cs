@@ -18,6 +18,7 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
+using MegaCrit.Sts2.Core.Platform;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Managers;
@@ -121,7 +122,9 @@ internal static class LifecyclePatches
         private static readonly PropertyInfo? CurrentRunSavePathProp = AccessTools.Property(typeof(RunSaveManager), "CurrentRunSavePath");
         private static readonly PropertyInfo? CurrentMpRunSavePathProp = AccessTools.Property(typeof(RunSaveManager), "CurrentMultiplayerRunSavePath");
 
+        // Run after normal-priority observer prefixes (e.g. Run Resumer) because returning false skips subsequent prefixes.
         [HarmonyPrefix]
+        [HarmonyPriority(Priority.Last)]
         [HarmonyPatch(nameof(RunSaveManager.SaveRun), new[] { typeof(SerializableRun), typeof(bool) })]
         private static bool SaveRunPrefix(RunSaveManager __instance, SerializableRun save, bool isMultiplayer, ref Task __result)
         {
@@ -230,6 +233,29 @@ internal static class LifecyclePatches
         }
     }
 
+    [HarmonyPatch(
+        typeof(RunHistoryUtilities),
+        nameof(RunHistoryUtilities.CreateRunHistoryEntry),
+        new[] { typeof(SerializableRun), typeof(bool), typeof(bool), typeof(PlatformType) })]
+    private static class RunHistoryUtilitiesCreateEntryPatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(SerializableRun run, out RunRelicStatsStore? __state)
+        {
+            var store = RelicStatsManager.IsEnabled
+                ? RelicStatsManager.TryGetStoreForHistory(run)
+                : null;
+            __state = RelicStatsManager.PushPendingHistoryStore(store);
+        }
+
+        [HarmonyFinalizer]
+        private static Exception? Finalizer(RunRelicStatsStore? __state, Exception? __exception)
+        {
+            RelicStatsManager.PopPendingHistoryStore(__state);
+            return __exception;
+        }
+    }
+
     [HarmonyPatch(typeof(RunHistorySaveManager))]
     private static class RunHistorySaveManagerPatches
     {
@@ -240,9 +266,13 @@ internal static class LifecyclePatches
             if (!RelicStatsManager.IsEnabled)
                 return;
 
+            var store = RelicStatsManager.PendingHistoryStore;
+            if (store == null)
+                return;
+
             try
             {
-                var statsNode = RelicStatsManager.ActiveRunStore.ToJsonObject();
+                var statsNode = store.ToJsonObject();
                 content = SaveJsonInjector.InjectRelicStats(content, statsNode);
             }
             catch (Exception ex)
