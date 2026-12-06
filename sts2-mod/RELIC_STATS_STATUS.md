@@ -19,8 +19,8 @@ States:
 
 | Status | Count | Share |
 | --- | ---: | ---: |
-| ✅ implemented | 147 | 46.7% |
-| ⬜ not implemented | 88 | 27.9% |
+| ✅ implemented | 155 | 49.2% |
+| ⬜ not implemented | 80 | 25.4% |
 | 🚫 rejected | 80 | 25.4% |
 | **Total** | **315** | **100.0%** |
 
@@ -29,11 +29,11 @@ States:
 | Rarity | Implemented | Not implemented | Rejected | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Starter | 5 | 3 | 4 | 12 |
-| Common | 17 | 2 | 12 | 31 |
-| Uncommon | 30 | 3 | 9 | 42 |
-| Rare | 34 | 13 | 6 | 53 |
-| Shop | 9 | 17 | 5 | 31 |
-| Event | 23 | 6 | 14 | 43 |
+| Common | 18 | 1 | 12 | 31 |
+| Uncommon | 32 | 1 | 9 | 42 |
+| Rare | 35 | 12 | 6 | 53 |
+| Shop | 12 | 14 | 5 | 31 |
+| Event | 24 | 5 | 14 | 43 |
 | Ancient | 29 | 44 | 29 | 102 |
 | None | 0 | 0 | 1 | 1 |
 
@@ -197,13 +197,13 @@ States:
 | Metronome | `METRONOME` | Rare | Defect | ✅ implemented | [MetronomeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MetronomeStat.cs) |  |
 | Mighty Wings | `MIGHTY_WINGS` | Event | Event | ✅ implemented | [MightyWingsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MightyWingsStat.cs) |  |
 | Mini Regent | `MINI_REGENT` | Rare | Regent | ✅ implemented | [MiniRegentStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MiniRegentStat.cs) |  |
-| Miniature Cannon | `MINIATURE_CANNON` | Uncommon | Shared | ⬜ not implemented | — |  |
+| Miniature Cannon | `MINIATURE_CANNON` | Uncommon | Shared | ✅ implemented | [MiniatureCannonStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MiniatureCannonStat.cs) |  |
 | Miniature Tent | `MINIATURE_TENT` | Shop | Shared | ⬜ not implemented | — |  |
 | Molten Egg | `MOLTEN_EGG` | Rare | Shared | ⬜ not implemented | — |  |
 | Mr. Struggles | `MR_STRUGGLES` | Event | Event | ✅ implemented | [MrStrugglesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MrStrugglesStat.cs) |  |
 | Mummified Hand | `MUMMIFIED_HAND` | Rare | Shared | ✅ implemented | [MummifiedHandStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MummifiedHandStat.cs) |  |
 | Music Box | `MUSIC_BOX` | Ancient | Event | ⬜ not implemented | — |  |
-| Mystic Lighter | `MYSTIC_LIGHTER` | Shop | Shared | ⬜ not implemented | — |  |
+| Mystic Lighter | `MYSTIC_LIGHTER` | Shop | Shared | ✅ implemented | [MysticLighterStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MysticLighterStat.cs) |  |
 | Neow's Bones | `NEOWS_BONES` | Ancient | Event | ⬜ not implemented | — |  |
 | Neow's Sacrifice | `NEOWS_SACRIFICE` | Ancient | Event | 🚫 rejected | — | Fixed potion and Curse on pickup |
 | Neow's Talisman | `NEOWS_TALISMAN` | Ancient | Event | ✅ implemented | [NeowsTalismanStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/NeowsTalismanStat.cs) |  |
@@ -234,8 +234,8 @@ States:
 | Pael's Wing | `PAELS_WING` | Ancient | Event | ✅ implemented | [PaelsWingStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PaelsWingStat.cs) |  |
 | Pandora's Box | `PANDORAS_BOX` | Ancient | Event | ✅ implemented | [PandorasBoxStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PandorasBoxStat.cs) |  |
 | Pantograph | `PANTOGRAPH` | Uncommon | Shared | ✅ implemented | [PantographStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PantographStat.cs) |  |
-| Paper Krane | `PAPER_KRANE` | Rare | Silent | ⬜ not implemented | — |  |
-| Paper Phrog | `PAPER_PHROG` | Uncommon | Ironclad | ⬜ not implemented | — |  |
+| Paper Krane | `PAPER_KRANE` | Rare | Silent | ✅ implemented | [PaperKraneStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PaperKraneStat.cs) |  |
+| Paper Phrog | `PAPER_PHROG` | Uncommon | Ironclad | ✅ implemented | [PaperPhrogStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PaperPhrogStat.cs) |  |
 | Parrying Shield | `PARRYING_SHIELD` | Uncommon | Shared | ✅ implemented | [ParryingShieldStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ParryingShieldStat.cs) |  |
 | Pear | `PEAR` | Uncommon | Shared | 🚫 rejected | — | Flat Max HP on pickup |
 | Pen Nib | `PEN_NIB` | Uncommon | Shared | ✅ implemented | [PenNibStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PenNibStat.cs) |  |
@@ -303,8 +303,8 @@ States:
 | Storybook | `STORYBOOK` | Ancient | Event | ✅ implemented | [StorybookStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StorybookStat.cs) |  |
 | Storyteller | `STORYTELLER` | Starter | Event | ✅ implemented | [StorytellerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StorytellerStat.cs) |  |
 | Strawberry | `STRAWBERRY` | Common | Shared | 🚫 rejected | — | Flat Max HP on pickup |
-| Strike Dummy | `STRIKE_DUMMY` | Common | Shared | ⬜ not implemented | — |  |
-| Strike Dummy??? | `FAKE_STRIKE_DUMMY` | Event | Event | ⬜ not implemented | — |  |
+| Strike Dummy | `STRIKE_DUMMY` | Common | Shared | ✅ implemented | [StrikeDummyStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StrikeDummyStat.cs) |  |
+| Strike Dummy??? | `FAKE_STRIKE_DUMMY` | Event | Event | ✅ implemented | [FakeStrikeDummyStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FakeStrikeDummyStat.cs) |  |
 | Sturdy Clamp | `STURDY_CLAMP` | Rare | Shared | ⬜ not implemented | — |  |
 | Sword of Jade | `SWORD_OF_JADE` | Event | Event | 🚫 rejected | — | Static combat-start Strength |
 | Sword of Stone | `SWORD_OF_STONE` | Event | Event | 🚫 rejected | — | Fixed counter until replacing into Sword of Jade |
@@ -333,7 +333,7 @@ States:
 | Twine | `TWINE` | Rare | Fool | ✅ implemented | [TwineStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/TwineStat.cs) |  |
 | Twisted Funnel | `TWISTED_FUNNEL` | Uncommon | Silent | 🚫 rejected | — | Static combat-start Poison |
 | Unceasing Top | `UNCEASING_TOP` | Rare | Shared | ✅ implemented | [UnceasingTopStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/UnceasingTopStat.cs) |  |
-| Undying Sigil | `UNDYING_SIGIL` | Shop | Necrobinder | ⬜ not implemented | — |  |
+| Undying Sigil | `UNDYING_SIGIL` | Shop | Necrobinder | ✅ implemented | [UndyingSigilStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/UndyingSigilStat.cs) |  |
 | Unsettling Lamp | `UNSETTLING_LAMP` | Rare | Shared | ⬜ not implemented | — |  |
 | Vajra | `VAJRA` | Common | Shared | 🚫 rejected | — | Static combat-start Strength |
 | Vambrace | `VAMBRACE` | Uncommon | Shared | ✅ implemented | [VambraceStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/VambraceStat.cs) |  |
@@ -342,7 +342,7 @@ States:
 | Venerable Tea Set??? | `FAKE_VENERABLE_TEA_SET` | Event | Event | ✅ implemented | [FakeVenerableTeaSetStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FakeVenerableTeaSetStat.cs) |  |
 | Very Hot Cocoa | `VERY_HOT_COCOA` | Ancient | Shared | 🚫 rejected | — | Static combat-start Energy |
 | Vexing Puzzlebox | `VEXING_PUZZLEBOX` | Rare | Shared | ⬜ not implemented | — |  |
-| Vitruvian Minion | `VITRUVIAN_MINION` | Shop | Regent | ⬜ not implemented | — |  |
+| Vitruvian Minion | `VITRUVIAN_MINION` | Shop | Regent | ✅ implemented | [VitruvianMinionStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/VitruvianMinionStat.cs) |  |
 | War Hammer | `WAR_HAMMER` | Ancient | Event | ✅ implemented | [WarHammerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WarHammerStat.cs) |  |
 | War Paint | `WAR_PAINT` | Common | Shared | ✅ implemented | [WarPaintStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WarPaintStat.cs) |  |
 | Whetstone | `WHETSTONE` | Common | Shared | ✅ implemented | [WhetstoneStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WhetstoneStat.cs) |  |

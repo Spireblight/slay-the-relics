@@ -289,3 +289,17 @@ internal abstract class DeltaModifierRelicStat<TRelic> : RelicStatTracker<TRelic
     public abstract string AfterModifyingMethodName { get; }
     public abstract int ComputeDelta(decimal originalAmount, decimal modifiedResult);
 }
+
+internal abstract class DamageModifierRelicStat<TRelic> : RelicStatTracker<TRelic>
+    where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.CombatExtendedInt;
+
+    public override void OnDamageModifierDelta(Player owner, RelicModel relic, int delta, RunRelicStatsStore store)
+    {
+        if (delta > 0)
+        {
+            store.IncrementAmount(owner.NetId, StorageKey, delta);
+        }
+    }
+}

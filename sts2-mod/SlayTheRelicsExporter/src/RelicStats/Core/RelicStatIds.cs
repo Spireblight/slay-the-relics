@@ -20,6 +20,7 @@ public enum RelicStatKind
     SealOfGold,
     CombatOnlyInt,
     PaelsEye,
+    VitruvianMinion,
 }
 
 public sealed record RelicStatDefinition(
@@ -186,6 +187,16 @@ public static class RelicStatIds
     public const string PaelsEyeEntry = "PAELS_EYE";
     public const string Thumbscrew = "THUMBSCREW";
     public const string RoyalPoison = "ROYAL_POISON";
+
+    // Group 3 tracked relics
+    public const string StrikeDummy = "STRIKE_DUMMY";
+    public const string FakeStrikeDummy = "FAKE_STRIKE_DUMMY";
+    public const string MiniatureCannon = "MINIATURE_CANNON";
+    public const string MysticLighter = "MYSTIC_LIGHTER";
+    public const string UndyingSigil = "UNDYING_SIGIL";
+    public const string VitruvianMinion = "VITRUVIAN_MINION";
+    public const string PaperKrane = "PAPER_KRANE";
+    public const string PaperPhrog = "PAPER_PHROG";
 
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
@@ -360,6 +371,16 @@ public static class RelicStatIds
             [PaelsEyeEntry] = new(PaelsEyeEntry, RelicStatKind.PaelsEye, ""),
             [Thumbscrew] = new(Thumbscrew, RelicStatKind.CombatOnlyInt, "Extra hits generated: "),
             [RoyalPoison] = new(RoyalPoison, RelicStatKind.SingleInt, "HP lost: "),
+
+            // Group 3
+            [StrikeDummy] = new(StrikeDummy, RelicStatKind.CombatExtendedInt, "Damage added: "),
+            [FakeStrikeDummy] = new(FakeStrikeDummy, RelicStatKind.CombatExtendedInt, "Damage added: "),
+            [MiniatureCannon] = new(MiniatureCannon, RelicStatKind.CombatExtendedInt, "Damage added: "),
+            [MysticLighter] = new(MysticLighter, RelicStatKind.CombatExtendedInt, "Damage added: "),
+            [UndyingSigil] = new(UndyingSigil, RelicStatKind.CombatExtendedInt, "Damage prevented: "),
+            [VitruvianMinion] = new(VitruvianMinion, RelicStatKind.VitruvianMinion, ""),
+            [PaperKrane] = new(PaperKrane, RelicStatKind.CombatExtendedInt, "Damage prevented: "),
+            [PaperPhrog] = new(PaperPhrog, RelicStatKind.CombatExtendedInt, "Damage added: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

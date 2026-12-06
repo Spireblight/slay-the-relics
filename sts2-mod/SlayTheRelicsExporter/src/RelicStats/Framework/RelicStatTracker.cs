@@ -12,6 +12,14 @@ using SlayTheRelicsExporter.RelicStats.Core;
 
 namespace SlayTheRelicsExporter.RelicStats.Framework;
 
+internal enum DamageModifierRole
+{
+    None,
+    AdditiveAdded,
+    MultiplicativeAdded,
+    MultiplicativePrevented,
+}
+
 /// <summary>
 /// Base class for per-relic stats trackers discovered automatically by <see cref="RelicTrackerRegistry"/>.
 /// Subclasses declare metadata and override only the engine callbacks relevant to their relic.
@@ -32,6 +40,7 @@ internal abstract class RelicStatTracker
     public virtual Type? ScopedHookTargetType => null;
     public virtual string? ScopedHookMethod => null;
     public virtual Type[]? ScopedHookParameterTypes => null;
+    public virtual DamageModifierRole DamageModifierRole => DamageModifierRole.None;
 
     public virtual void ApplyCustomPatches(Harmony harmony) { }
 
@@ -78,6 +87,7 @@ internal abstract class RelicStatTracker
     public virtual void OnModifiedRestSiteHealRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedOrbPassiveTriggerCount(Player owner, RelicModel relic, OrbModel orb, RunRelicStatsStore store) { }
     public virtual void OnModifiedBlockAmount(Player owner, RelicModel relic, decimal modifiedBlock, CardModel? cardSource, CardPlay? cardPlay, RunRelicStatsStore store) { }
+    public virtual void OnDamageModifierDelta(Player owner, RelicModel relic, int delta, RunRelicStatsStore store) { }
     public virtual void OnShopItemPurchased(Player owner, int goldSaved, RunRelicStatsStore store) { }
 
     public virtual string FormatStats(

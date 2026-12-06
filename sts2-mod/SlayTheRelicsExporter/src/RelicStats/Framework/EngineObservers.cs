@@ -18,6 +18,8 @@ using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
@@ -891,6 +893,286 @@ internal static class EngineObservers
                 RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
                     tracker.OnCardExhausted(owner, model, card, RelicStatsManager.ActiveRunStore));
             });
+        }
+    }
+
+    private static readonly ConditionalWeakTable<IEnumerable<AbstractModel>, List<(Player Owner, RelicModel Relic, int Delta)>> PendingDamageAttributions = new();
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.ModifyDamage), new[]
+    {
+        typeof(IRunState),
+        typeof(ICombatState),
+        typeof(Creature),
+        typeof(Creature),
+        typeof(decimal),
+        typeof(ValueProp),
+        typeof(CardModel),
+        typeof(CardPlay),
+        typeof(ModifyDamageHookType),
+        typeof(CardPreviewMode),
+        typeof(IEnumerable<AbstractModel>),
+    }, new[]
+    {
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Out,
+    })]
+    private static class HookModifyDamageObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(
+            IRunState runState,
+            ICombatState? combatState,
+            Creature? target,
+            Creature? dealer,
+            decimal damage,
+            ValueProp props,
+            CardModel? cardSource,
+            CardPlay? cardPlay,
+            ModifyDamageHookType modifyDamageHookType,
+            CardPreviewMode previewMode,
+            IEnumerable<AbstractModel> modifiers)
+        {
+            if (!RelicStatsManager.IsTrackingActive || previewMode != CardPreviewMode.None || modifiers == null)
+                return;
+
+            bool hasCandidate = false;
+            foreach (var item in modifiers)
+            {
+                if (item is RelicModel relic &&
+                    RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tr) &&
+                    tr != null &&
+                    tr.DamageModifierRole != DamageModifierRole.None)
+                {
+                    hasCandidate = true;
+                    break;
+                }
+                if (item is WeakPower && props.IsPoweredAttack() && target?.Player?.GetRelic<PaperKrane>() != null)
+                {
+                    hasCandidate = true;
+                    break;
+                }
+                if (item is VulnerablePower && props.IsPoweredAttack() && dealer?.Player?.GetRelic<PaperPhrog>() != null)
+                {
+                    hasCandidate = true;
+                    break;
+                }
+            }
+
+            if (!hasCandidate)
+                return;
+
+            decimal num = damage;
+            if (cardSource?.Enchantment != null)
+            {
+                if (modifyDamageHookType.HasFlag(ModifyDamageHookType.Additive))
+                {
+                    num += cardSource.Enchantment.EnchantDamageAdditive(num, props);
+                }
+                if (modifyDamageHookType.HasFlag(ModifyDamageHookType.Multiplicative))
+                {
+                    num *= cardSource.Enchantment.EnchantDamageMultiplicative(num, props);
+                }
+            }
+
+            var additiveRelics = new List<(RelicModel Relic, decimal Delta)>();
+            if (modifyDamageHookType.HasFlag(ModifyDamageHookType.Additive))
+            {
+                foreach (var item in runState.IterateHookListeners(combatState))
+                {
+                    decimal add = item.ModifyDamageAdditive(target, num, props, dealer, cardSource, cardPlay);
+                    num += add;
+                    if (add > 0m &&
+                        item is RelicModel relic &&
+                        RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tr) &&
+                        tr?.DamageModifierRole == DamageModifierRole.AdditiveAdded)
+                    {
+                        additiveRelics.Add((relic, add));
+                    }
+                }
+            }
+            decimal baseWithAdd = num;
+
+            var multEntries = new List<(AbstractModel Model, decimal Mult)>();
+            decimal totalMult = 1m;
+            if (modifyDamageHookType.HasFlag(ModifyDamageHookType.Multiplicative))
+            {
+                foreach (var item in runState.IterateHookListeners(combatState))
+                {
+                    decimal m = item.ModifyDamageMultiplicative(target, num, props, dealer, cardSource, cardPlay);
+                    num *= m;
+                    if (m != 1m)
+                    {
+                        multEntries.Add((item, m));
+                        totalMult *= m;
+                    }
+                }
+                foreach (var item in runState.IterateHookListeners(combatState))
+                {
+                    decimal m = item.ModifyDamageMultiplicativeLate(target, num, props, dealer, cardSource, cardPlay);
+                    num *= m;
+                    if (m != 1m)
+                    {
+                        multEntries.Add((item, m));
+                        totalMult *= m;
+                    }
+                }
+            }
+
+            decimal lowestCap = decimal.MaxValue;
+            if (modifyDamageHookType.HasFlag(ModifyDamageHookType.Cap))
+            {
+                foreach (var item in runState.IterateHookListeners(combatState))
+                {
+                    decimal cap = item.ModifyDamageCap(target, props, dealer, cardSource, cardPlay);
+                    if (cap < lowestCap)
+                    {
+                        lowestCap = cap;
+                    }
+                }
+            }
+            decimal? damageCap = lowestCap < decimal.MaxValue ? lowestCap : null;
+
+            var deltas = new List<(Player Owner, RelicModel Relic, int Delta)>();
+            foreach (var (relic, add) in additiveRelics)
+            {
+                int delta = DamageModifierAttributor.ComputeAdditiveAdded(baseWithAdd, add, totalMult, damageCap);
+                if (delta > 0)
+                {
+                    var owner = RelicStatsManager.TryGetRelicOwner(relic);
+                    if (owner != null)
+                    {
+                        deltas.Add((owner, relic, delta));
+                    }
+                }
+            }
+
+            for (int i = 0; i < multEntries.Count; i++)
+            {
+                var (model, multWith) = multEntries[i];
+                decimal otherMult = 1m;
+                for (int j = 0; j < multEntries.Count; j++)
+                {
+                    if (i != j)
+                    {
+                        otherMult *= multEntries[j].Mult;
+                    }
+                }
+
+                if (model is RelicModel mRelic &&
+                    RelicTrackerRegistry.TryGetByRelicType(mRelic.GetType(), out var tr) &&
+                    tr != null &&
+                    (tr.DamageModifierRole == DamageModifierRole.MultiplicativeAdded ||
+                     tr.DamageModifierRole == DamageModifierRole.MultiplicativePrevented))
+                {
+                    int delta = tr.DamageModifierRole == DamageModifierRole.MultiplicativeAdded
+                        ? DamageModifierAttributor.ComputeMultiplicativeAdded(baseWithAdd, multWith, 1m, otherMult, damageCap)
+                        : DamageModifierAttributor.ComputeMultiplicativePrevented(baseWithAdd, multWith, 1m, otherMult, damageCap);
+                    if (delta > 0)
+                    {
+                        var owner = RelicStatsManager.TryGetRelicOwner(mRelic);
+                        if (owner != null)
+                        {
+                            deltas.Add((owner, mRelic, delta));
+                        }
+                    }
+                }
+                else if (model is WeakPower weak && props.IsPoweredAttack() && dealer == weak.Owner && target != null)
+                {
+                    var krane = target.Player?.GetRelic<PaperKrane>();
+                    if (krane != null)
+                    {
+                        decimal withoutKrane = weak.DynamicVars["DamageDecrease"].BaseValue;
+                        var debil = dealer.GetPower<DebilitatePower>();
+                        if (debil != null)
+                        {
+                            withoutKrane = debil.ModifyWeakMultiplier(dealer, withoutKrane, props, dealer, cardSource);
+                        }
+
+                        int delta = DamageModifierAttributor.ComputeMultiplicativePrevented(
+                            baseWithAdd, multWith, withoutKrane, otherMult, damageCap);
+                        if (delta > 0)
+                        {
+                            var owner = RelicStatsManager.TryGetRelicOwner(krane);
+                            if (owner != null)
+                            {
+                                deltas.Add((owner, krane, delta));
+                            }
+                        }
+                    }
+                }
+                else if (model is VulnerablePower vuln && props.IsPoweredAttack() && target == vuln.Owner && dealer != null)
+                {
+                    var phrog = dealer.Player?.GetRelic<PaperPhrog>();
+                    if (phrog != null)
+                    {
+                        decimal withoutPhrog = vuln.DynamicVars["DamageIncrease"].BaseValue;
+                        var cruelty = dealer.GetPower<CrueltyPower>() ?? dealer.PetOwner?.Creature.GetPower<CrueltyPower>();
+                        if (cruelty != null)
+                        {
+                            withoutPhrog = cruelty.ModifyVulnerableMultiplier(target, withoutPhrog, props, dealer, cardSource);
+                        }
+                        var debil = target.GetPower<DebilitatePower>();
+                        if (debil != null)
+                        {
+                            withoutPhrog = debil.ModifyVulnerableMultiplier(target, withoutPhrog, props, dealer, cardSource);
+                        }
+
+                        int delta = DamageModifierAttributor.ComputeMultiplicativeAdded(
+                            baseWithAdd, multWith, withoutPhrog, otherMult, damageCap);
+                        if (delta > 0)
+                        {
+                            var owner = RelicStatsManager.TryGetRelicOwner(phrog);
+                            if (owner != null)
+                            {
+                                deltas.Add((owner, phrog, delta));
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (deltas.Count > 0)
+            {
+                PendingDamageAttributions.AddOrUpdate(modifiers, deltas);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterModifyingDamageAmount), new[]
+    {
+        typeof(IRunState),
+        typeof(ICombatState),
+        typeof(CardModel),
+        typeof(IEnumerable<AbstractModel>),
+    })]
+    private static class HookAfterModifyingDamageAmountObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(IEnumerable<AbstractModel> modifiers)
+        {
+            if (!RelicStatsManager.IsTrackingActive || modifiers == null)
+                return;
+
+            if (!PendingDamageAttributions.TryGetValue(modifiers, out var deltas))
+                return;
+
+            PendingDamageAttributions.Remove(modifiers);
+            foreach (var (owner, relic, delta) in deltas)
+            {
+                if (RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+                {
+                    tracker.OnDamageModifierDelta(owner, relic, delta, RelicStatsManager.ActiveRunStore);
+                }
+            }
         }
     }
 }

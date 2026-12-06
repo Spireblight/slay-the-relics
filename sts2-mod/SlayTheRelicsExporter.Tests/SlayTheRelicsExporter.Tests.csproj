@@ -22,6 +22,7 @@
     <Compile Include="../SlayTheRelicsExporter/src/Models/TipData.cs" Link="TipData.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/Popups/FeaturePopup.cs" Link="FeaturePopup.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/AsyncTaskTracker.cs" Link="AsyncTaskTracker.cs" />
+    <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/DamageModifierAttributor.cs" Link="DamageModifierAttributor.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/HandDrawAttributor.cs" Link="HandDrawAttributor.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/RelicStatFormatter.cs" Link="RelicStatFormatter.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/RelicStats/Core/RelicStatIds.cs" Link="RelicStatIds.cs" />

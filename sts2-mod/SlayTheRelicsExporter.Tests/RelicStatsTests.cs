@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly147Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly155Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(147, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(155, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -58,6 +58,14 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsEyeEntry));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.Thumbscrew));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.RoyalPoison));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.StrikeDummy));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FakeStrikeDummy));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.MiniatureCannon));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.MysticLighter));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.UndyingSigil));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.VitruvianMinion));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaperKrane));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaperPhrog));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -742,5 +750,100 @@ public class RelicStatsTests
             "Extra hits generated: [blue]10[/blue]\nPer combat: [blue]2.5[/blue]",
             RelicStatFormatter.Format(p, RelicStatIds.Thumbscrew, owned));
         Assert.Equal("HP lost: [blue]12[/blue]", RelicStatFormatter.Format(p, RelicStatIds.RoyalPoison, owned));
+    }
+
+    [Fact]
+    public void DamageModifierAttributor_ComputesCounterfactualDeltasAcrossMultipliersAndCaps()
+    {
+        // Additive normal, Vulnerable, Weak, Intangible cap
+        Assert.Equal(3, DamageModifierAttributor.ComputeAdditiveAdded(9m, 3m, 1m, null));
+        Assert.Equal(4, DamageModifierAttributor.ComputeAdditiveAdded(9m, 3m, 1.5m, null));
+        Assert.Equal(2, DamageModifierAttributor.ComputeAdditiveAdded(9m, 3m, 0.75m, null));
+        Assert.Equal(0, DamageModifierAttributor.ComputeAdditiveAdded(9m, 3m, 1m, 1m));
+
+        // Multiplicative added (Vitruvian Minion 2x) and prevented (Undying Sigil 0.5x)
+        Assert.Equal(10, DamageModifierAttributor.ComputeMultiplicativeAdded(10m, 2m, 1m, 1m, null));
+        Assert.Equal(8, DamageModifierAttributor.ComputeMultiplicativePrevented(15m, 0.5m, 1m, 1m, null));
+
+        // Paper Krane: Weak 0.75 -> 0.60, with Debilitate 0.50 -> 0.20, and combined with Vulnerable
+        Assert.Equal(3, DamageModifierAttributor.ComputeMultiplicativePrevented(20m, 0.60m, 0.75m, 1m, null));
+        Assert.Equal(6, DamageModifierAttributor.ComputeMultiplicativePrevented(20m, 0.20m, 0.50m, 1m, null));
+        Assert.Equal(1, DamageModifierAttributor.ComputeMultiplicativePrevented(7m, 0.60m, 0.75m, 1.5m, null));
+
+        // Paper Phrog: Vulnerable 1.50 -> 1.75, with Debilitate 2.00 -> 2.50
+        Assert.Equal(2, DamageModifierAttributor.ComputeMultiplicativeAdded(8m, 1.75m, 1.50m, 1m, null));
+        Assert.Equal(4, DamageModifierAttributor.ComputeMultiplicativeAdded(8m, 2.50m, 2.00m, 1m, null));
+    }
+
+    [Fact]
+    public void Formatter_Group3TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.StrikeDummy);
+        store.IncrementAmount(1UL, RelicStatIds.StrikeDummy, 15);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.FakeStrikeDummy);
+        store.IncrementAmount(1UL, RelicStatIds.FakeStrikeDummy, 5);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.MiniatureCannon);
+        store.IncrementAmount(1UL, RelicStatIds.MiniatureCannon, 18);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.MysticLighter);
+        store.IncrementAmount(1UL, RelicStatIds.MysticLighter, 27);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.UndyingSigil);
+        store.IncrementAmount(1UL, RelicStatIds.UndyingSigil, 24);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.VitruvianMinion);
+        store.IncrementAmount(1UL, RelicStatIds.VitruvianMinion, 20);
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.VitruvianMinion, 12);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PaperKrane);
+        store.IncrementAmount(1UL, RelicStatIds.PaperKrane, 14);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PaperPhrog);
+        store.IncrementAmount(1UL, RelicStatIds.PaperPhrog, 30);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.StrikeDummy,
+            RelicStatIds.FakeStrikeDummy,
+            RelicStatIds.MiniatureCannon,
+            RelicStatIds.MysticLighter,
+            RelicStatIds.UndyingSigil,
+            RelicStatIds.VitruvianMinion,
+            RelicStatIds.PaperKrane,
+            RelicStatIds.PaperPhrog,
+        };
+
+        Assert.Equal(
+            "Damage added: [blue]15[/blue]\nPer turn: [blue]1.25[/blue]\nPer combat: [blue]3.75[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.StrikeDummy, owned));
+        Assert.Equal(
+            "Damage added: [blue]5[/blue]\nPer turn: [blue]0.417[/blue]\nPer combat: [blue]1.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.FakeStrikeDummy, owned));
+        Assert.Equal(
+            "Damage added: [blue]18[/blue]\nPer turn: [blue]1.5[/blue]\nPer combat: [blue]4.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.MiniatureCannon, owned));
+        Assert.Equal(
+            "Damage added: [blue]27[/blue]\nPer turn: [blue]2.25[/blue]\nPer combat: [blue]6.75[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.MysticLighter, owned));
+        Assert.Equal(
+            "Damage prevented: [blue]24[/blue]\nPer turn: [blue]2[/blue]\nPer combat: [blue]6[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.UndyingSigil, owned));
+        Assert.Equal(
+            "Damage added/Block gained:\nTotal: [blue]20[/blue]/[blue]12[/blue]\nPer turn: [blue]1.667[/blue]/[blue]1[/blue]\nPer combat: [blue]5[/blue]/[blue]3[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.VitruvianMinion, owned));
+        Assert.Equal(
+            "Damage prevented: [blue]14[/blue]\nPer turn: [blue]1.167[/blue]\nPer combat: [blue]3.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.PaperKrane, owned));
+        Assert.Equal(
+            "Damage added: [blue]30[/blue]\nPer turn: [blue]2.5[/blue]\nPer combat: [blue]7.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.PaperPhrog, owned));
     }
 }
