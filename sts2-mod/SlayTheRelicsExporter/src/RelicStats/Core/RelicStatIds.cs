@@ -165,6 +165,15 @@ public static class RelicStatIds
     public const string SpikedGauntlets = "SPIKED_GAUNTLETS";
     public const string Storybook = "STORYBOOK";
 
+    // Group 1 & 2 tracked relics
+    public const string AmethystAubergine = "AMETHYST_AUBERGINE";
+    public const string BowlerHat = "BOWLER_HAT";
+    public const string Brimstone = "BRIMSTONE";
+    public const string HelicalDart = "HELICAL_DART";
+    public const string RainbowRing = "RAINBOW_RING";
+    public const string ReptileTrinket = "REPTILE_TRINKET";
+    public const string RuinedHelmet = "RUINED_HELMET";
+
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
         {
@@ -318,6 +327,15 @@ public static class RelicStatIds
             [PaelsTooth] = new(PaelsTooth, RelicStatKind.CardList, "Cards upgraded: "),
             [SpikedGauntlets] = new(SpikedGauntlets, RelicStatKind.TurnExtendedInt, "Energy lost: "),
             [Storybook] = new(Storybook, RelicStatKind.SingleInt, "Max HP lost: "),
+
+            // Group 1 & 2
+            [AmethystAubergine] = new(AmethystAubergine, RelicStatKind.SingleInt, "Gold earned: "),
+            [BowlerHat] = new(BowlerHat, RelicStatKind.SingleInt, "Gold earned: "),
+            [Brimstone] = new(Brimstone, RelicStatKind.CombatExtendedInt, "Strength gained: "),
+            [HelicalDart] = new(HelicalDart, RelicStatKind.CombatExtendedInt, "Dexterity gained: "),
+            [RainbowRing] = new(RainbowRing, RelicStatKind.CombatExtendedInt, "Strength/Dexterity gained: "),
+            [ReptileTrinket] = new(ReptileTrinket, RelicStatKind.CombatExtendedInt, "Strength gained: "),
+            [RuinedHelmet] = new(RuinedHelmet, RelicStatKind.CombatExtendedInt, "Strength gained: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

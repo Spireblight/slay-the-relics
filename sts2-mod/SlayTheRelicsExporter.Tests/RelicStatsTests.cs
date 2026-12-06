@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly131Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly138Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(131, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(138, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -42,6 +42,13 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsTooth));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.SpikedGauntlets));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.Storybook));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.AmethystAubergine));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BowlerHat));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Brimstone));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.HelicalDart));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.RainbowRing));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.ReptileTrinket));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.RuinedHelmet));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -600,5 +607,65 @@ public class RelicStatsTests
         Assert.Equal(
             "Energy lost: [blue]3[/blue]\nPer turn: [blue]0.25[/blue]",
             RelicStatFormatter.Format(p, RelicStatIds.SpikedGauntlets, owned));
+    }
+
+    [Fact]
+    public void Formatter_Group1And2TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.AmethystAubergine);
+        store.IncrementAmount(1UL, RelicStatIds.AmethystAubergine, 45);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BowlerHat);
+        store.IncrementAmount(1UL, RelicStatIds.BowlerHat, 37);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Brimstone);
+        store.IncrementAmount(1UL, RelicStatIds.Brimstone, 16);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.HelicalDart);
+        store.IncrementAmount(1UL, RelicStatIds.HelicalDart, 9);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.RainbowRing);
+        store.IncrementAmount(1UL, RelicStatIds.RainbowRing, 6);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.ReptileTrinket);
+        store.IncrementAmount(1UL, RelicStatIds.ReptileTrinket, 9);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.RuinedHelmet);
+        store.IncrementAmount(1UL, RelicStatIds.RuinedHelmet, 8);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.AmethystAubergine,
+            RelicStatIds.BowlerHat,
+            RelicStatIds.Brimstone,
+            RelicStatIds.HelicalDart,
+            RelicStatIds.RainbowRing,
+            RelicStatIds.ReptileTrinket,
+            RelicStatIds.RuinedHelmet,
+        };
+
+        Assert.Equal("Gold earned: [blue]45[/blue]", RelicStatFormatter.Format(p, RelicStatIds.AmethystAubergine, owned));
+        Assert.Equal("Gold earned: [blue]37[/blue]", RelicStatFormatter.Format(p, RelicStatIds.BowlerHat, owned));
+        Assert.Equal(
+            "Strength gained: [blue]16[/blue]\nPer turn: [blue]1.333[/blue]\nPer combat: [blue]4[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Brimstone, owned));
+        Assert.Equal(
+            "Dexterity gained: [blue]9[/blue]\nPer turn: [blue]0.75[/blue]\nPer combat: [blue]2.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.HelicalDart, owned));
+        Assert.Equal(
+            "Strength/Dexterity gained: [blue]6[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.RainbowRing, owned));
+        Assert.Equal(
+            "Strength gained: [blue]9[/blue]\nPer turn: [blue]0.75[/blue]\nPer combat: [blue]2.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.ReptileTrinket, owned));
+        Assert.Equal(
+            "Strength gained: [blue]8[/blue]\nPer turn: [blue]0.667[/blue]\nPer combat: [blue]2[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.RuinedHelmet, owned));
     }
 }

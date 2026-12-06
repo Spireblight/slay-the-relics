@@ -19,8 +19,8 @@ States:
 
 | Status | Count | Share |
 | --- | ---: | ---: |
-| ✅ implemented | 131 | 41.6% |
-| ⬜ not implemented | 105 | 33.3% |
+| ✅ implemented | 138 | 43.8% |
+| ⬜ not implemented | 98 | 31.1% |
 | 🚫 rejected | 79 | 25.1% |
 | **Total** | **315** | **100.0%** |
 
@@ -29,10 +29,10 @@ States:
 | Rarity | Implemented | Not implemented | Rejected | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Starter | 5 | 3 | 4 | 12 |
-| Common | 16 | 3 | 12 | 31 |
-| Uncommon | 25 | 8 | 9 | 42 |
-| Rare | 31 | 16 | 6 | 53 |
-| Shop | 8 | 18 | 5 | 31 |
+| Common | 17 | 2 | 12 | 31 |
+| Uncommon | 27 | 6 | 9 | 42 |
+| Rare | 34 | 13 | 6 | 53 |
+| Shop | 9 | 17 | 5 | 31 |
 | Event | 21 | 9 | 13 | 43 |
 | Ancient | 25 | 48 | 29 | 102 |
 | None | 0 | 0 | 1 | 1 |
@@ -43,7 +43,7 @@ States:
 | --- | --- | --- | --- | --- | --- | --- |
 | Akabeko | `AKABEKO` | Uncommon | Shared | 🚫 rejected | — | Static combat-start Vigor |
 | Alchemical Coffer | `ALCHEMICAL_COFFER` | Ancient | Event | 🚫 rejected | — | Fixed potion slots and random potions on pickup |
-| Amethyst Aubergine | `AMETHYST_AUBERGINE` | Common | Shared | ⬜ not implemented | — |  |
+| Amethyst Aubergine | `AMETHYST_AUBERGINE` | Common | Shared | ✅ implemented | [AmethystAubergineStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/AmethystAubergineStat.cs) |  |
 | Anchor | `ANCHOR` | Common | Shared | 🚫 rejected | — | Static combat-start Block |
 | Anchor??? | `FAKE_ANCHOR` | Event | Event | 🚫 rejected | — | Static combat-start Block |
 | Arcane Scroll | `ARCANE_SCROLL` | Ancient | Event | ⬜ not implemented | — |  |
@@ -76,10 +76,10 @@ States:
 | Bookmark | `BOOKMARK` | Rare | Necrobinder | ⬜ not implemented | — |  |
 | Booming Conch | `BOOMING_CONCH` | Ancient | Event | ⬜ not implemented | — |  |
 | Bound Phylactery | `BOUND_PHYLACTERY` | Starter | Necrobinder | ⬜ not implemented | — |  |
-| Bowler Hat | `BOWLER_HAT` | Uncommon | Shared | ⬜ not implemented | — |  |
+| Bowler Hat | `BOWLER_HAT` | Uncommon | Shared | ✅ implemented | [BowlerHatStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BowlerHatStat.cs) |  |
 | Bread | `BREAD` | Shop | Shared | ⬜ not implemented | — |  |
 | Brilliant Scarf | `BRILLIANT_SCARF` | Ancient | Event | ⬜ not implemented | — |  |
-| Brimstone | `BRIMSTONE` | Shop | Ironclad | ⬜ not implemented | — |  |
+| Brimstone | `BRIMSTONE` | Shop | Ironclad | ✅ implemented | [BrimstoneStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BrimstoneStat.cs) |  |
 | Bronze Scales | `BRONZE_SCALES` | Common | Shared | ✅ implemented | [BronzeScalesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BronzeScalesStat.cs) |  |
 | Burning Blood | `BURNING_BLOOD` | Starter | Ironclad | ✅ implemented | [BurningBloodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BurningBloodStat.cs) |  |
 | Burning Sticks | `BURNING_STICKS` | Shop | Shared | ⬜ not implemented | — |  |
@@ -152,7 +152,7 @@ States:
 | Happy Flower | `HAPPY_FLOWER` | Common | Shared | ✅ implemented | [HappyFlowerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/HappyFlowerStat.cs) |  |
 | Happy Flower??? | `FAKE_HAPPY_FLOWER` | Event | Event | ✅ implemented | [FakeHappyFlowerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FakeHappyFlowerStat.cs) |  |
 | Hefty Tablet | `HEFTY_TABLET` | Ancient | Event | ⬜ not implemented | — |  |
-| Helical Dart | `HELICAL_DART` | Rare | Silent | ⬜ not implemented | — |  |
+| Helical Dart | `HELICAL_DART` | Rare | Silent | ✅ implemented | [HelicalDartStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/HelicalDartStat.cs) |  |
 | History Course | `HISTORY_COURSE` | Event | Event | ⬜ not implemented | — |  |
 | Horn Cleat | `HORN_CLEAT` | Uncommon | Shared | 🚫 rejected | — | Static turn-2 Block |
 | Ice Cream | `ICE_CREAM` | Rare | Shared | ✅ implemented | [IceCreamStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/IceCreamStat.cs) |  |
@@ -259,20 +259,20 @@ States:
 | Pumpkin Candle | `PUMPKIN_CANDLE` | Ancient | Event | ⬜ not implemented | — |  |
 | Punch Dagger | `PUNCH_DAGGER` | Shop | Shared | ⬜ not implemented | — |  |
 | Radiant Pearl | `RADIANT_PEARL` | Ancient | Event | 🚫 rejected | — | Static combat-start Luminesce |
-| Rainbow Ring | `RAINBOW_RING` | Rare | Shared | ⬜ not implemented | — |  |
+| Rainbow Ring | `RAINBOW_RING` | Rare | Shared | ✅ implemented | [RainbowRingStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RainbowRingStat.cs) |  |
 | Razor Tooth | `RAZOR_TOOTH` | Rare | Event | ⬜ not implemented | — |  |
 | Red Mask | `RED_MASK` | Common | Shared | 🚫 rejected | — | Static combat-start Weak |
 | Red Skull | `RED_SKULL` | Common | Ironclad | ⬜ not implemented | — |  |
 | Regal Pillow | `REGAL_PILLOW` | Common | Shared | ✅ implemented | [RegalPillowStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RegalPillowStat.cs) |  |
 | Regalite | `REGALITE` | Uncommon | Regent | ✅ implemented | [RegaliteStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RegaliteStat.cs) |  |
-| Reptile Trinket | `REPTILE_TRINKET` | Uncommon | Shared | ⬜ not implemented | — |  |
+| Reptile Trinket | `REPTILE_TRINKET` | Uncommon | Shared | ✅ implemented | [ReptileTrinketStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ReptileTrinketStat.cs) |  |
 | Ring of the Drake | `RING_OF_THE_DRAKE` | Starter | Event | ✅ implemented | [RingOfTheDrakeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RingOfTheDrakeStat.cs) |  |
 | Ring of the Snake | `RING_OF_THE_SNAKE` | Starter | Silent | ✅ implemented | [RingOfTheSnakeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RingOfTheSnakeStat.cs) |  |
 | Ringing Triangle | `RINGING_TRIANGLE` | Shop | Shared | 🚫 rejected | — | Static turn-1 Hand Retain |
 | Ripple Basin | `RIPPLE_BASIN` | Uncommon | Shared | ✅ implemented | [RippleBasinStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RippleBasinStat.cs) |  |
 | Royal Poison | `ROYAL_POISON` | Event | Event | ⬜ not implemented | — |  |
 | Royal Stamp | `ROYAL_STAMP` | Shop | Shared | ⬜ not implemented | — |  |
-| Ruined Helmet | `RUINED_HELMET` | Rare | Ironclad | ⬜ not implemented | — |  |
+| Ruined Helmet | `RUINED_HELMET` | Rare | Ironclad | ✅ implemented | [RuinedHelmetStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RuinedHelmetStat.cs) |  |
 | Runic Capacitor | `RUNIC_CAPACITOR` | Shop | Defect | 🚫 rejected | — | Static combat-start Orb Slots |
 | Runic Pyramid | `RUNIC_PYRAMID` | Ancient | Event | 🚫 rejected | — | Passive hand retention |
 | Sai | `SAI` | Ancient | Event | ✅ implemented | [SaiStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/SaiStat.cs) |  |
