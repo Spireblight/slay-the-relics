@@ -88,5 +88,7 @@ STR_BACKEND_URL=http://127.0.0.1:8080 make verify-sts2-mod
 
 The live suite checks mod loading and Harmony patches, `StreSettingsPanel`, built-in Relic Stats hover tips (`Shuriken`, `Pen Nib`, `Tungsten Rod`, `White Beast Statue`), Dread mode boss buff tips and creature hitboxes, and runtime invariants.
 
+When connecting an interactive coding agent for verification, enable only `sts2 --mode verify` (not `play` alongside it, since `verify` is a superset and connecting both duplicates 37 tools), toggle MCP servers at conversation boundaries to preserve prompt caches, and enforce per-call or scoped authorisation on destructive `verify` tools (process control, hot reload, console execution) inside sandboxed hosts.
+
 ## Third-Party Licences
 - Built-in Relic Stats functionality is derived in part from [StsRelicStats](https://github.com/ForgottenArbiter/StsRelicStats) by ForgottenArbiter, licensed under the MIT License (see [LICENSE-RelicStats](SlayTheRelicsExporter/src/RelicStats/LICENSE-RelicStats)).

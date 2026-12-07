@@ -153,6 +153,7 @@ class SlayTheRelicsVerifyTests(unittest.TestCase):
             {
                 "hand_index": strike["index"],
                 "target_combat_id": target_combat_id,
+                "include_state": False,
                 "wait_for_idle": True,
             },
         )

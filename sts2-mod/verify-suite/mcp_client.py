@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import select
 import shutil
 import subprocess
 import time
@@ -12,9 +14,24 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+_ERR_CODE_RE = re.compile(r"\b(ERR_[A-Z0-9_]+)\b")
+
 
 class McpError(RuntimeError):
-    """Raised when an MCP JSON-RPC call or tool invocation fails."""
+    """Base error raised when an MCP call fails."""
+
+
+class McpToolError(McpError):
+    """Raised when an MCP tool returns isError=true."""
+
+    def __init__(self, message: str, error_code: str | None = None, raw_result: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.error_code = error_code
+        self.raw_result = raw_result or {}
+
+
+class McpTransportError(McpError):
+    """Raised on JSON-RPC protocol, HTTP, stdio pipe, or timeout failures."""
 
 
 def extract_tool_payload(result: dict[str, Any]) -> Any:
@@ -25,7 +42,9 @@ def extract_tool_payload(result: dict[str, Any]) -> Any:
             for item in result.get("content", [])
             if isinstance(item, dict) and item.get("type") == "text"
         ]
-        raise McpError("; ".join(t for t in texts if t) or f"MCP tool returned error: {result}")
+        msg = "; ".join(t for t in texts if t) or f"MCP tool returned error: {result}"
+        match = _ERR_CODE_RE.search(msg)
+        raise McpToolError(msg, error_code=match.group(1) if match else None, raw_result=result)
 
     if "structuredContent" in result and result["structuredContent"] is not None:
         return result["structuredContent"]
@@ -99,11 +118,14 @@ class McpVerifyClient:
         self.extra_args = list(extra_args or [])
         self.timeout_sec = timeout_sec
         self._next_id = 1
-        self._proc: subprocess.Popen[str] | None = None
+        self._proc: subprocess.Popen[bytes] | None = None
+        self._stdio_rx_buf = bytearray()
         self._http_session_id: str | None = None
         self._initialized = False
         self._launched_game_here = False
         self._last_bridge_error_seq: int | None = None
+        self._tools_cache: list[dict[str, Any]] | None = None
+        self._tools_cache_expires_at: float = 0.0
 
     def __enter__(self) -> McpVerifyClient:
         self.connect()
@@ -118,19 +140,19 @@ class McpVerifyClient:
         if not self.url:
             binary = resolve_verify_binary(self.binary_path)
             cmd = [binary, "--mode", "verify", *self.extra_args]
+            self._stdio_rx_buf.clear()
             self._proc = subprocess.Popen(
                 cmd,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                text=True,
-                bufsize=1,
+                bufsize=0,
             )
 
         self._rpc(
             "initialize",
             {
-                "protocolVersion": "2025-03-26",
+                "protocolVersion": "2025-11-25",
                 "capabilities": {},
                 "clientInfo": {"name": "slay-the-relics-verify-suite", "version": "0.1.0"},
             },
@@ -139,6 +161,18 @@ class McpVerifyClient:
         self._initialized = True
 
     def close(self) -> None:
+        if self.url and self._http_session_id:
+            req = urllib.request.Request(
+                self.url,
+                headers={"Mcp-Session-Id": self._http_session_id},
+                method="DELETE",
+            )
+            try:
+                urllib.request.urlopen(req, timeout=2.0).close()
+            except Exception:
+                pass
+            self._http_session_id = None
+
         if self._proc is not None:
             proc = self._proc
             self._proc = None
@@ -155,7 +189,40 @@ class McpVerifyClient:
                     proc.wait(timeout=2.0)
                 except subprocess.TimeoutExpired:
                     proc.kill()
+        self._stdio_rx_buf.clear()
+        self._tools_cache = None
+        self._tools_cache_expires_at = 0.0
         self._initialized = False
+
+    def list_tools(self, use_cache: bool = True) -> list[dict[str, Any]]:
+        now = time.monotonic()
+        if use_cache and self._tools_cache is not None and now < self._tools_cache_expires_at:
+            return list(self._tools_cache)
+
+        tools: list[dict[str, Any]] = []
+        cursor: str | None = None
+        ttl_ms: Any = None
+        while True:
+            params: dict[str, Any] = {"cursor": cursor} if cursor else {}
+            res = self._rpc("tools/list", params)
+            tools.extend(res.get("tools", []))
+            if ttl_ms is None and "ttlMs" in res:
+                ttl_ms = res.get("ttlMs")
+            cursor = res.get("nextCursor")
+            if not cursor:
+                break
+
+        if isinstance(ttl_ms, (int, float)):
+            if ttl_ms > 0:
+                self._tools_cache = list(tools)
+                self._tools_cache_expires_at = now + (float(ttl_ms) / 1000.0)
+            else:
+                self._tools_cache = None
+                self._tools_cache_expires_at = 0.0
+        else:
+            self._tools_cache = list(tools)
+            self._tools_cache_expires_at = float("inf")
+        return tools
 
     def call_tool(self, name: str, arguments: dict[str, Any] | None = None) -> Any:
         res = self._rpc("tools/call", {"name": name, "arguments": arguments or {}})
@@ -320,8 +387,8 @@ class McpVerifyClient:
             self._http_post(payload, expect_response=False)
             return
         if self._proc is None or self._proc.stdin is None:
-            raise McpError("Stdio MCP process is not running.")
-        self._proc.stdin.write(json.dumps(payload) + "\n")
+            raise McpTransportError("Stdio MCP process is not running.")
+        self._proc.stdin.write((json.dumps(payload) + "\n").encode("utf-8"))
         self._proc.stdin.flush()
 
     def _rpc(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -333,24 +400,53 @@ class McpVerifyClient:
             msg = self._stdio_roundtrip(payload, req_id)
 
         if "error" in msg and msg["error"] is not None:
-            raise McpError(f"JSON-RPC error on {method}: {msg['error']}")
+            raise McpTransportError(f"JSON-RPC error on {method}: {msg['error']}")
         return msg.get("result", {})
+
+    def _handle_notification(self, msg: dict[str, Any]) -> None:
+        if msg.get("method") == "notifications/tools/list_changed":
+            self._tools_cache = None
+            self._tools_cache_expires_at = 0.0
+
+    def _stdio_readline(self, deadline: float) -> str:
+        assert self._proc is not None and self._proc.stdout is not None
+        fd = self._proc.stdout.fileno()
+        while True:
+            nl = self._stdio_rx_buf.find(b"\n")
+            if nl != -1:
+                raw_line = bytes(self._stdio_rx_buf[:nl])
+                del self._stdio_rx_buf[: nl + 1]
+                return raw_line.decode("utf-8")
+
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise McpTransportError(f"Timed out after {self.timeout_sec:.1f}s waiting for MCP stdio response.")
+
+            ready, _, _ = select.select([fd], [], [], remaining)
+            if not ready:
+                raise McpTransportError(f"Timed out after {self.timeout_sec:.1f}s waiting for MCP stdio response.")
+
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                stderr = self._proc.stderr.read().decode("utf-8", errors="replace") if self._proc.stderr else ""
+                raise McpTransportError(f"MCP stdio server closed unexpectedly. stderr={stderr}")
+            self._stdio_rx_buf.extend(chunk)
 
     def _stdio_roundtrip(self, payload: dict[str, Any], req_id: int) -> dict[str, Any]:
         if self._proc is None or self._proc.stdin is None or self._proc.stdout is None:
-            raise McpError("Stdio MCP process is not running.")
-        self._proc.stdin.write(json.dumps(payload) + "\n")
+            raise McpTransportError("Stdio MCP process is not running.")
+        self._proc.stdin.write((json.dumps(payload) + "\n").encode("utf-8"))
         self._proc.stdin.flush()
 
+        deadline = time.monotonic() + self.timeout_sec
         while True:
-            line = self._proc.stdout.readline()
-            if not line:
-                stderr = self._proc.stderr.read() if self._proc.stderr else ""
-                raise McpError(f"MCP stdio server closed unexpectedly. stderr={stderr}")
-            line = line.strip()
+            line = self._stdio_readline(deadline).strip()
             if not line:
                 continue
             msg = json.loads(line)
+            if "id" not in msg and "method" in msg:
+                self._handle_notification(msg)
+                continue
             if msg.get("id") == req_id:
                 return msg
 
@@ -378,9 +474,9 @@ class McpVerifyClient:
                 ctype = resp.headers.get("Content-Type", "")
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="replace")
-            raise McpError(f"HTTP {exc.code} from MCP endpoint: {err_body}") from exc
+            raise McpTransportError(f"HTTP {exc.code} from MCP endpoint: {err_body}") from exc
         except urllib.error.URLError as exc:
-            raise McpError(f"Failed to reach MCP HTTP endpoint {self.url}: {exc}") from exc
+            raise McpTransportError(f"Failed to reach MCP HTTP endpoint {self.url}: {exc}") from exc
 
         if not expect_response or not raw_body.strip():
             return {}
