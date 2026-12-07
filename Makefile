@@ -1,4 +1,4 @@
-.PHONY: dev dev-twitch build-sts2-mod relic-stats-status test
+.PHONY: dev dev-twitch build-sts2-mod relic-stats-status test verify-sts2-mod verify-sts2-mod-unit
 
 # Start Redis, Go backend (air hot-reload), and Vite frontend (HMR) in local SSE mode.
 # Override transport with: make dev PUBSUB=twitch
@@ -23,3 +23,11 @@ test:
 	cd backend && go test ./...
 	dotnet test sts2-mod/SlayTheRelicsExporter.Tests/SlayTheRelicsExporter.Tests.csproj
 	cd slay-the-relics-extension && yarn test && yarn tsc -b && yarn eslint
+
+# Run offline unit tests for the STS2 MCP verification suite harness.
+verify-sts2-mod-unit:
+	python3 sts2-mod/verify-suite/run_suite.py --offline -v
+
+# Run live Profile 3 STS2 MCP verification tests for SlayTheRelicsExporter.
+verify-sts2-mod:
+	python3 sts2-mod/verify-suite/run_suite.py -v

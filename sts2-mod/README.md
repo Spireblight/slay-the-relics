@@ -68,5 +68,25 @@ Settings and credentials are automatically saved to `%AppData%/SlayTheRelicsExpo
 ## Troubleshooting
 - The game logs are accessible at `%AppData%/SlayTheSpire2/logs/godot.log` (Windows) or `~/Library/Application Support/SlayTheSpire2/godot.log` (macOS). Check for any error messages related to `SlayTheRelicsExporter`.
 
+## Automated Verification
+
+Live Profile 3 mod verification tests live under [`verify-suite/`](./verify-suite) and drive STS2 via `sts2-mcp --mode verify`:
+
+```bash
+# Offline MCP client unit tests (no game required)
+make verify-sts2-mod-unit
+
+# Live Profile 3 verification suite (stdio sts2-mcp)
+make verify-sts2-mod
+
+# Target an already running verify-mode HTTP server
+STS2_MCP_URL=http://127.0.0.1:49102 make verify-sts2-mod
+
+# Also probe a local backend /health endpoint
+STR_BACKEND_URL=http://127.0.0.1:8080 make verify-sts2-mod
+```
+
+The live suite checks mod loading and Harmony patches, `StreSettingsPanel`, built-in Relic Stats hover tips (`Shuriken`, `Pen Nib`, `Tungsten Rod`, `White Beast Statue`), Dread mode boss buff tips and creature hitboxes, and runtime invariants.
+
 ## Third-Party Licences
 - Built-in Relic Stats functionality is derived in part from [StsRelicStats](https://github.com/ForgottenArbiter/StsRelicStats) by ForgottenArbiter, licensed under the MIT License (see [LICENSE-RelicStats](SlayTheRelicsExporter/src/RelicStats/LICENSE-RelicStats)).
