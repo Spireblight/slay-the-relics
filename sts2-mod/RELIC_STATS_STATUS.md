@@ -19,8 +19,8 @@ States:
 
 | Status | Count | Share |
 | --- | ---: | ---: |
-| ✅ implemented | 163 | 51.7% |
-| ⬜ not implemented | 72 | 22.9% |
+| ✅ implemented | 167 | 53.0% |
+| ⬜ not implemented | 68 | 21.6% |
 | 🚫 rejected | 80 | 25.4% |
 | **Total** | **315** | **100.0%** |
 
@@ -31,10 +31,10 @@ States:
 | Starter | 7 | 1 | 4 | 12 |
 | Common | 18 | 1 | 12 | 31 |
 | Uncommon | 32 | 1 | 9 | 42 |
-| Rare | 37 | 10 | 6 | 53 |
+| Rare | 38 | 9 | 6 | 53 |
 | Shop | 12 | 14 | 5 | 31 |
 | Event | 24 | 5 | 14 | 43 |
-| Ancient | 33 | 40 | 29 | 102 |
+| Ancient | 36 | 37 | 29 | 102 |
 | None | 0 | 0 | 1 | 1 |
 
 ## All Relics
@@ -73,12 +73,12 @@ States:
 | Bone Tea | `BONE_TEA` | Event | Event | ⬜ not implemented | — |  |
 | Book of Five Rings | `BOOK_OF_FIVE_RINGS` | Common | Shared | ✅ implemented | [BookOfFiveRingsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookOfFiveRingsStat.cs) |  |
 | Book Repair Knife | `BOOK_REPAIR_KNIFE` | Uncommon | Necrobinder | ✅ implemented | [BookRepairKnifeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookRepairKnifeStat.cs) |  |
-| Bookmark | `BOOKMARK` | Rare | Necrobinder | ⬜ not implemented | — |  |
+| Bookmark | `BOOKMARK` | Rare | Necrobinder | ✅ implemented | [BookmarkStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookmarkStat.cs) |  |
 | Booming Conch | `BOOMING_CONCH` | Ancient | Event | ✅ implemented | [BoomingConchStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BoomingConchStat.cs) |  |
 | Bound Phylactery | `BOUND_PHYLACTERY` | Starter | Necrobinder | ✅ implemented | [BoundPhylacteryStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BoundPhylacteryStat.cs) |  |
 | Bowler Hat | `BOWLER_HAT` | Uncommon | Shared | ✅ implemented | [BowlerHatStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BowlerHatStat.cs) |  |
 | Bread | `BREAD` | Shop | Shared | ⬜ not implemented | — |  |
-| Brilliant Scarf | `BRILLIANT_SCARF` | Ancient | Event | ⬜ not implemented | — |  |
+| Brilliant Scarf | `BRILLIANT_SCARF` | Ancient | Event | ✅ implemented | [BrilliantScarfStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BrilliantScarfStat.cs) |  |
 | Brimstone | `BRIMSTONE` | Shop | Ironclad | ✅ implemented | [BrimstoneStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BrimstoneStat.cs) |  |
 | Bronze Scales | `BRONZE_SCALES` | Common | Shared | ✅ implemented | [BronzeScalesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BronzeScalesStat.cs) |  |
 | Burning Blood | `BURNING_BLOOD` | Starter | Ironclad | ✅ implemented | [BurningBloodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BurningBloodStat.cs) |  |
@@ -160,7 +160,7 @@ States:
 | Intimidating Helmet | `INTIMIDATING_HELMET` | Rare | Shared | ✅ implemented | [IntimidatingHelmetStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/IntimidatingHelmetStat.cs) |  |
 | Iron Club | `IRON_CLUB` | Ancient | Event | ✅ implemented | [IronClubStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/IronClubStat.cs) |  |
 | Ivory Tile | `IVORY_TILE` | Rare | Necrobinder | ✅ implemented | [IvoryTileStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/IvoryTileStat.cs) |  |
-| Jeweled Mask | `JEWELED_MASK` | Ancient | Event | ⬜ not implemented | — |  |
+| Jeweled Mask | `JEWELED_MASK` | Ancient | Event | ✅ implemented | [JeweledMaskStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/JeweledMaskStat.cs) |  |
 | Jewelry Box | `JEWELRY_BOX` | Ancient | Event | 🚫 rejected | — | Fixed card on pickup |
 | Joss Paper | `JOSS_PAPER` | Uncommon | Shared | ✅ implemented | [JossPaperStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/JossPaperStat.cs) |  |
 | Juzu Bracelet | `JUZU_BRACELET` | Common | Shared | ✅ implemented | [JuzuBraceletStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/JuzuBraceletStat.cs) |  |
@@ -316,7 +316,7 @@ States:
 | The Chosen Cheese | `CHOSEN_CHEESE` | Event | Event | ✅ implemented | [ChosenCheeseStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ChosenCheeseStat.cs) |  |
 | The Courier | `THE_COURIER` | Rare | Shared | ✅ implemented | [TheCourierStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/TheCourierStat.cs) |  |
 | The Merchant's Rug??? | `FAKE_MERCHANTS_RUG` | Event | Event | 🚫 rejected | — | No gameplay effect |
-| Throwing Axe | `THROWING_AXE` | Ancient | Event | ⬜ not implemented | — |  |
+| Throwing Axe | `THROWING_AXE` | Ancient | Event | ✅ implemented | [ThrowingAxeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ThrowingAxeStat.cs) |  |
 | Thumbscrew | `THUMBSCREW` | Event | Event | ✅ implemented | [ThumbscrewStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ThumbscrewStat.cs) |  |
 | Tingsha | `TINGSHA` | Uncommon | Silent | ✅ implemented | [TingshaStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/TingshaStat.cs) |  |
 | Tiny Mailbox | `TINY_MAILBOX` | Uncommon | Shared | ✅ implemented | [TinyMailboxStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/TinyMailboxStat.cs) |  |

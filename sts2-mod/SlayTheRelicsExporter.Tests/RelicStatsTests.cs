@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly163Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly167Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(163, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(167, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -74,6 +74,10 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.PhylacteryUnbound));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsFlesh));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.PumpkinCandle));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Bookmark));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BrilliantScarf));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.JeweledMask));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.ThrowingAxe));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -974,5 +978,57 @@ public class RelicStatsTests
         using var doc = JsonDocument.Parse(store.ToJsonObject().ToJsonString());
         var restored = RunRelicStatsStore.FromJsonElement(doc.RootElement);
         Assert.Equal(-6, restored.GetOrCreatePlayer(1UL).Relics[RelicStatIds.Fiddle].Amount);
+    }
+
+    [Fact]
+    public void Formatter_Group5TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Bookmark);
+        store.IncrementAmount(1UL, RelicStatIds.Bookmark, 6);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BrilliantScarf);
+        store.IncrementAmount(1UL, RelicStatIds.BrilliantScarf, 8);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.JeweledMask);
+        store.IncrementAmount(1UL, RelicStatIds.JeweledMask, 6);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.ThrowingAxe);
+        store.IncrementAmount(1UL, RelicStatIds.ThrowingAxe, 5);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.Bookmark,
+            RelicStatIds.BrilliantScarf,
+            RelicStatIds.JeweledMask,
+            RelicStatIds.ThrowingAxe,
+        };
+
+        Assert.Equal(
+            "Energy discounted: [blue]6[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Bookmark, owned));
+        Assert.Equal(
+            "Energy discounted: [blue]8[/blue]\nPer turn: [blue]0.667[/blue]\nPer combat: [blue]2[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.BrilliantScarf, owned));
+        Assert.Equal(
+            "Energy discounted: [blue]6[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.JeweledMask, owned));
+        Assert.Equal(
+            "Cards replayed: [blue]5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.ThrowingAxe, owned));
+
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.BrilliantScarf, 4);
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.JeweledMask, 3);
+        Assert.Equal(
+            "Energy discounted: [blue]8[/blue]\nStars discounted: [blue]4[/blue]\nPer turn: [blue]0.667[/blue]\nPer combat: [blue]2[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.BrilliantScarf, owned));
+        Assert.Equal(
+            "Energy discounted: [blue]6[/blue]\nStars discounted: [blue]3[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.JeweledMask, owned));
     }
 }

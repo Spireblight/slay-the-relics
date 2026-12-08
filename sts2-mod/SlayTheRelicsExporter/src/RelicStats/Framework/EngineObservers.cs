@@ -523,20 +523,62 @@ internal static class EngineObservers
     private static class CardModelSetToFreeThisTurnObserver
     {
         [HarmonyPrefix]
-        private static void Prefix(CardModel __instance)
+        private static void Prefix(CardModel __instance) => RecordCardMadeFree(__instance);
+    }
+
+    [HarmonyPatch(typeof(CardModel), nameof(CardModel.SetToFreeThisCombat))]
+    private static class CardModelSetToFreeThisCombatObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(CardModel __instance) => RecordCardMadeFree(__instance);
+    }
+
+    private static void RecordCardMadeFree(CardModel card)
+    {
+        if (!RelicStatsManager.IsTrackingActive)
+            return;
+
+        var source = ActiveModelStack.ResolveActiveModel(null);
+        if (source == null)
+            return;
+
+        int energySaved = !card.EnergyCost.CostsX ? Math.Max(0, card.EnergyCost.GetWithModifiers(CostModifiers.Local)) : 0;
+        int starsSaved = !card.HasStarCostX ? Math.Max(0, card.CurrentStarCost) : 0;
+
+        RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+            tracker.OnCardMadeFree(owner, model, card, energySaved, starsSaved, RelicStatsManager.ActiveRunStore));
+    }
+
+    [HarmonyPatch(typeof(CardEnergyCost), nameof(CardEnergyCost.AddUntilPlayed), new[] { typeof(int), typeof(bool) })]
+    private static class CardEnergyCostAddUntilPlayedObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(CardEnergyCost __instance, int amount, out (AbstractModel Source, int Before)? __state)
         {
-            if (!RelicStatsManager.IsTrackingActive)
+            if (!RelicStatsManager.IsTrackingActive || amount >= 0 || __instance.CostsX)
+            {
+                __state = null;
                 return;
+            }
 
             var source = ActiveModelStack.ResolveActiveModel(null);
-            if (source == null)
+            __state = source != null
+                ? (source, __instance.GetWithModifiers(CostModifiers.Local))
+                : null;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(CardEnergyCost __instance, (AbstractModel Source, int Before)? __state)
+        {
+            if (__state == null || !RelicStatsManager.IsTrackingActive)
                 return;
 
-            int energySaved = Math.Max(0, __instance.EnergyCost.GetWithModifiers(CostModifiers.Local));
-            int starsSaved = !__instance.HasStarCostX ? Math.Max(0, __instance.CurrentStarCost) : 0;
+            int saved = Math.Max(0, __state.Value.Before - __instance.GetWithModifiers(CostModifiers.Local));
+            if (saved <= 0)
+                return;
 
-            RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
-                tracker.OnCardMadeFree(owner, model, __instance, energySaved, starsSaved, RelicStatsManager.ActiveRunStore));
+            RelicTrackerRegistry.DispatchForModel(__state.Value.Source, (tracker, owner, model) =>
+                tracker.OnCardEnergyDiscounted(owner, model, saved, RelicStatsManager.ActiveRunStore));
         }
     }
 
@@ -1320,6 +1362,26 @@ internal static class EngineObservers
             if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
             {
                 tracker.OnPreventedBlockClear(owner, relic, creature, creature.Block, RelicStatsManager.ActiveRunStore);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterModifyingCardPlayCount), new[] { typeof(ICombatState), typeof(CardModel), typeof(IEnumerable<AbstractModel>) })]
+    private static class HookAfterModifyingCardPlayCountObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(CardModel card, IEnumerable<AbstractModel>? modifiers)
+        {
+            if (!RelicStatsManager.IsTrackingActive || modifiers == null)
+                return;
+
+            foreach (var relic in modifiers.OfType<RelicModel>())
+            {
+                var owner = RelicStatsManager.TryGetRelicOwner(relic);
+                if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+                {
+                    tracker.OnModifiedCardPlayCount(owner, relic, card, RelicStatsManager.ActiveRunStore);
+                }
             }
         }
     }

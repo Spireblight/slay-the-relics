@@ -81,6 +81,7 @@ internal abstract class RelicStatTracker
     public virtual void OnCardExhausted(Player owner, AbstractModel sourceModel, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnStarsGained(Player owner, AbstractModel sourceModel, int starsGained, RunRelicStatsStore store) { }
     public virtual void OnOstySummoned(Player owner, AbstractModel sourceModel, int hpSummoned, RunRelicStatsStore store) { }
+    public virtual void OnCardEnergyDiscounted(Player owner, AbstractModel sourceModel, int energySaved, RunRelicStatsStore store) { }
 
     public virtual void OnBeforeCardPlayed(Player owner, RelicModel relic, CardPlay cardPlay, RunRelicStatsStore store) { }
     public virtual void OnCardDrawn(Player owner, RelicModel relic, CardModel card, int preCost, int newCost, RunRelicStatsStore store) { }
@@ -88,6 +89,7 @@ internal abstract class RelicStatTracker
     public virtual void OnTurnEnergyReset(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnPreventedBlockClear(Player owner, RelicModel relic, Creature creature, int currentBlock, RunRelicStatsStore store) { }
     public virtual void OnDrawPrevented(Player owner, RelicModel relic, int cardsBlocked, RunRelicStatsStore store) { }
+    public virtual void OnModifiedCardPlayCount(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnModifiedRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedRestSiteHealRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedOrbPassiveTriggerCount(Player owner, RelicModel relic, OrbModel orb, RunRelicStatsStore store) { }

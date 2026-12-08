@@ -209,6 +209,12 @@ public static class RelicStatIds
     public const string PaelsFlesh = "PAELS_FLESH";
     public const string PumpkinCandle = "PUMPKIN_CANDLE";
 
+    // Group 5 tracked relics
+    public const string Bookmark = "BOOKMARK";
+    public const string BrilliantScarf = "BRILLIANT_SCARF";
+    public const string JeweledMask = "JEWELED_MASK";
+    public const string ThrowingAxe = "THROWING_AXE";
+
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
         {
@@ -402,6 +408,12 @@ public static class RelicStatIds
             [PhylacteryUnbound] = new(PhylacteryUnbound, RelicStatKind.CombatExtendedInt, "Osty HP summoned: ", BoundPhylactery),
             [PaelsFlesh] = new(PaelsFlesh, RelicStatKind.CombatExtendedInt, "Energy gained: "),
             [PumpkinCandle] = new(PumpkinCandle, RelicStatKind.CombatExtendedInt, "Energy gained: "),
+
+            // Group 5
+            [Bookmark] = new(Bookmark, RelicStatKind.CombatExtendedInt, "Energy discounted: "),
+            [BrilliantScarf] = new(BrilliantScarf, RelicStatKind.MummifiedHand, "Energy discounted: "),
+            [JeweledMask] = new(JeweledMask, RelicStatKind.MummifiedHand, "Energy discounted: "),
+            [ThrowingAxe] = new(ThrowingAxe, RelicStatKind.SingleInt, "Cards replayed: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;
