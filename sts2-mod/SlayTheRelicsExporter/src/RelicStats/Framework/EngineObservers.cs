@@ -20,6 +20,7 @@ using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rewards;
@@ -985,18 +986,50 @@ internal static class EngineObservers
         internal static readonly ConditionalWeakTable<MerchantEntry, StrongBox<int>> CapturedBaseCost = new();
 
         [HarmonyPrefix]
-        private static void Prefix(MerchantEntry __instance, bool ignoreCost)
+        private static void Prefix(
+            MerchantEntry __instance,
+            bool ignoreCost,
+            out (AbstractModel Source, int ItemCost)? __state)
         {
-            if (!RelicStatsManager.IsTrackingActive || ignoreCost)
+            if (!RelicStatsManager.IsTrackingActive)
             {
                 CapturedBaseCost.Remove(__instance);
+                __state = null;
                 return;
             }
 
+            if (ignoreCost)
+            {
+                CapturedBaseCost.Remove(__instance);
+                var source = ActiveModelStack.ResolveActiveModel(null);
+                __state = source != null && __instance.IsStocked
+                    ? (source, __instance.Cost)
+                    : null;
+                return;
+            }
+
+            __state = null;
             if (CostField?.GetValue(__instance) is int baseCost)
             {
                 CapturedBaseCost.GetOrCreateValue(__instance).Value = baseCost;
             }
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix((AbstractModel Source, int ItemCost)? __state, ref Task<bool> __result)
+        {
+            if (__state == null)
+                return;
+
+            var (source, itemCost) = __state.Value;
+            __result = AsyncTaskTracker.WrapTask(__result, success =>
+            {
+                if (!RelicStatsManager.IsTrackingActive || !success || itemCost <= 0)
+                    return;
+
+                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                    tracker.OnFreeShopItemObtained(owner, model, itemCost, RelicStatsManager.ActiveRunStore));
+            });
         }
     }
 
@@ -1139,6 +1172,11 @@ internal static class EngineObservers
                     break;
                 }
                 if (item is VulnerablePower && props.IsPoweredAttack() && dealer?.Player?.GetRelic<PaperPhrog>() != null)
+                {
+                    hasCandidate = true;
+                    break;
+                }
+                if (item is ConductorsBatonPower && props.IsPoweredAttack() && target?.Player?.GetRelic<ConductorsBaton>() != null)
                 {
                     hasCandidate = true;
                     break;
@@ -1312,6 +1350,23 @@ internal static class EngineObservers
                             if (owner != null)
                             {
                                 deltas.Add((owner, phrog, delta));
+                            }
+                        }
+                    }
+                }
+                else if (model is ConductorsBatonPower batonPower && props.IsPoweredAttack() && target == batonPower.Owner)
+                {
+                    var baton = target.Player?.GetRelic<ConductorsBaton>();
+                    if (baton != null)
+                    {
+                        int delta = DamageModifierAttributor.ComputeMultiplicativePrevented(
+                            baseWithAdd, multWith, 1m, otherMult, damageCap);
+                        if (delta > 0)
+                        {
+                            var owner = RelicStatsManager.TryGetRelicOwner(baton);
+                            if (owner != null)
+                            {
+                                deltas.Add((owner, baton, delta));
                             }
                         }
                     }
@@ -1726,6 +1781,27 @@ internal static class EngineObservers
                     tracker.OnModifiedPowerAmountGiven(owner, relic, modifiedPower, RelicStatsManager.ActiveRunStore);
                 }
             }
+        }
+    }
+
+    [HarmonyPatch(typeof(RestSiteSynchronizer), "ChooseOption", new[] { typeof(Player), typeof(int) })]
+    private static class RestSiteSynchronizerChooseOptionObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Player player, ref Task<bool> __result)
+        {
+            if (!RelicStatsManager.IsTrackingActive)
+                return;
+
+            __result = AsyncTaskTracker.WrapTask(__result, success =>
+            {
+                if (!RelicStatsManager.IsTrackingActive || !success)
+                    return;
+
+                int choiceCount = player.RunState.CurrentMapPointHistoryEntry?.GetEntry(player.NetId)?.RestSiteChoices.Count ?? 0;
+                RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
+                    tracker.OnRestSiteOptionCompleted(player, relic, choiceCount, RelicStatsManager.ActiveRunStore));
+            });
         }
     }
 }

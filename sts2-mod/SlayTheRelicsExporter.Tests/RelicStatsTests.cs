@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly209Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly213Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(209, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(213, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -120,6 +120,10 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.Glitter));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.WingCharm));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.UnsettlingLamp));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.ConductorsBaton));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.LordsParasol));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.MiniatureTent));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.SilverCrucible));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -131,6 +135,9 @@ public class RelicStatsTests
         Assert.False(RelicStatIds.IsTracked("FROZEN_EYE"));
         Assert.False(RelicStatIds.IsTracked("BOTTLED_FLAME"));
         Assert.False(RelicStatIds.IsTracked("WUPPY"));
+        Assert.False(RelicStatIds.IsTracked("BREAD"));
+        Assert.False(RelicStatIds.IsTracked("FUR_COAT"));
+        Assert.False(RelicStatIds.IsTracked("CALLING_BELL"));
     }
 
     [Fact]
@@ -1287,5 +1294,44 @@ public class RelicStatsTests
         Assert.Equal(
             "Debuffs doubled: [blue]6[/blue]\nPer combat: [blue]1.5[/blue]",
             RelicStatFormatter.Format(p, RelicStatIds.UnsettlingLamp, owned));
+    }
+
+    [Fact]
+    public void Formatter_FinalTrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.ConductorsBaton);
+        store.IncrementAmount(1UL, RelicStatIds.ConductorsBaton, 18);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.LordsParasol);
+        store.IncrementAmount(1UL, RelicStatIds.LordsParasol, 475);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.MiniatureTent);
+        store.IncrementAmount(1UL, RelicStatIds.MiniatureTent, 3);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.SilverCrucible);
+        store.AppendCards(1UL, RelicStatIds.SilverCrucible, new[] { "Pommel Strike+", "Shrug It Off+" });
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.ConductorsBaton,
+            RelicStatIds.LordsParasol,
+            RelicStatIds.MiniatureTent,
+            RelicStatIds.SilverCrucible,
+        };
+
+        Assert.Equal(
+            "Damage prevented: [blue]18[/blue]\nPer turn: [blue]1.5[/blue]\nPer combat: [blue]4.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.ConductorsBaton, owned));
+        Assert.Equal("Gold value obtained: [blue]475[/blue]", RelicStatFormatter.Format(p, RelicStatIds.LordsParasol, owned));
+        Assert.Equal("Extra Rest Site actions: [blue]3[/blue]", RelicStatFormatter.Format(p, RelicStatIds.MiniatureTent, owned));
+        Assert.Equal(
+            "Cards upgraded: [gold]Pommel Strike+[/gold], [gold]Shrug It Off+[/gold]",
+            RelicStatFormatter.Format(p, RelicStatIds.SilverCrucible, owned));
     }
 }

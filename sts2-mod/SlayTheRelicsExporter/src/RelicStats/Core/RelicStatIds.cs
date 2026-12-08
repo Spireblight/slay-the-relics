@@ -264,6 +264,12 @@ public static class RelicStatIds
     public const string WingCharm = "WING_CHARM";
     public const string UnsettlingLamp = "UNSETTLING_LAMP";
 
+    // Final mixed trade-off relics
+    public const string ConductorsBaton = "CONDUCTORS_BATON";
+    public const string LordsParasol = "LORDS_PARASOL";
+    public const string MiniatureTent = "MINIATURE_TENT";
+    public const string SilverCrucible = "SILVER_CRUCIBLE";
+
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
         {
@@ -511,6 +517,12 @@ public static class RelicStatIds
             [Glitter] = new(Glitter, RelicStatKind.SingleInt, "Cards enchanted: "),
             [WingCharm] = new(WingCharm, RelicStatKind.SingleInt, "Cards enchanted: "),
             [UnsettlingLamp] = new(UnsettlingLamp, RelicStatKind.CombatOnlyInt, "Debuffs doubled: "),
+
+            // Final mixed trade-off relics
+            [ConductorsBaton] = new(ConductorsBaton, RelicStatKind.CombatExtendedInt, "Damage prevented: "),
+            [LordsParasol] = new(LordsParasol, RelicStatKind.SingleInt, "Gold value obtained: "),
+            [MiniatureTent] = new(MiniatureTent, RelicStatKind.SingleInt, "Extra Rest Site actions: "),
+            [SilverCrucible] = new(SilverCrucible, RelicStatKind.CardList, "Cards upgraded: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

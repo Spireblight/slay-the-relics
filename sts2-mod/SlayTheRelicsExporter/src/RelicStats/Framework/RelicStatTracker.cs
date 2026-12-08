@@ -84,6 +84,7 @@ internal abstract class RelicStatTracker
     public virtual void OnCardsAddedToHand(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store) { }
     public virtual void OnCombatCardsGenerated(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store) { }
     public virtual void OnCardAutoPlayed(Player owner, AbstractModel sourceModel, CardPlay cardPlay, RunRelicStatsStore store) { }
+    public virtual void OnFreeShopItemObtained(Player owner, AbstractModel sourceModel, int goldValue, RunRelicStatsStore store) { }
     public virtual void OnPotionProcured(Player owner, AbstractModel sourceModel, PotionModel potion, RunRelicStatsStore store) { }
     public virtual void OnCardExhausted(Player owner, AbstractModel sourceModel, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnStarsGained(Player owner, AbstractModel sourceModel, int starsGained, RunRelicStatsStore store) { }
@@ -99,6 +100,7 @@ internal abstract class RelicStatTracker
     public virtual void OnModifiedCardPlayCount(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnModifiedCardAddedToDeck(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnModifiedPowerAmountGiven(Player owner, RelicModel relic, PowerModel power, RunRelicStatsStore store) { }
+    public virtual void OnRestSiteOptionCompleted(Player owner, RelicModel relic, int choicesAtThisRestSite, RunRelicStatsStore store) { }
     public virtual void OnModifiedRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedRestSiteHealRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedOrbPassiveTriggerCount(Player owner, RelicModel relic, OrbModel orb, RunRelicStatsStore store) { }
