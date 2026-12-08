@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly175Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly200Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(175, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(200, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -86,6 +86,31 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.RazorTooth));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.StoneCracker));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.LavaLamp));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FragrantMushroom));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.NewLeaf));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Claws));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BeautifulBracelet));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.ElectricShrymp));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.GnarledHammer));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Kifuda));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.NutritiousSoup));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsClaw));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsGrowth));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PunchDagger));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.RoyalStamp));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.TriBoomerang));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.EmptyCage));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PrecariousShears));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PreciseScissors));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PreservedFog));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BiiigHug));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.ArcaneScroll));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.DollysMirror));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.HeftyTablet));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.LeadPaperweight));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.MassiveScroll));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.ScrollBoxes));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.SeaGlass));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -1099,5 +1124,91 @@ public class RelicStatsTests
             "Cards upgraded: [blue]8[/blue]\nPer combat: [blue]2[/blue]",
             RelicStatFormatter.Format(p, RelicStatIds.StoneCracker, owned));
         Assert.Equal("Cards upgraded: [blue]3[/blue]", RelicStatFormatter.Format(p, RelicStatIds.LavaLamp, owned));
+    }
+
+    [Fact]
+    public void Formatter_Group7TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.FragrantMushroom);
+        store.AppendCards(1UL, RelicStatIds.FragrantMushroom, new[] { "Strike+", "Bash+" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.NewLeaf);
+        store.AppendCards(1UL, RelicStatIds.NewLeaf, new[] { "Whirlwind" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Claws);
+        store.AppendCards(1UL, RelicStatIds.Claws, new[] { "Strike", "Defend" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BeautifulBracelet);
+        store.AppendCards(1UL, RelicStatIds.BeautifulBracelet, new[] { "Strike", "Bash" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Kifuda);
+        store.AppendCards(1UL, RelicStatIds.Kifuda, new[] { "Shrug It Off" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.EmptyCage);
+        store.AppendCards(1UL, RelicStatIds.EmptyCage, new[] { "Strike", "Strike" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PreservedFog);
+        store.AppendCards(1UL, RelicStatIds.PreservedFog, new[] { "Strike", "Defend", "Ascender's Bane" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BiiigHug);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.DollysMirror);
+        store.AppendCards(1UL, RelicStatIds.DollysMirror, new[] { "Demon Form+" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.ArcaneScroll);
+        store.AppendCards(1UL, RelicStatIds.ArcaneScroll, new[] { "Offering" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.HeftyTablet);
+        store.AppendCards(1UL, RelicStatIds.HeftyTablet, new[] { "Impervious" });
+
+        store.RecordRelicObtained(1UL, RelicStatIds.SeaGlass);
+        store.AppendCards(1UL, RelicStatIds.SeaGlass, new[] { "Blade Dance", "Accuracy" });
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.FragrantMushroom,
+            RelicStatIds.NewLeaf,
+            RelicStatIds.Claws,
+            RelicStatIds.BeautifulBracelet,
+            RelicStatIds.Kifuda,
+            RelicStatIds.EmptyCage,
+            RelicStatIds.PreservedFog,
+            RelicStatIds.BiiigHug,
+            RelicStatIds.DollysMirror,
+            RelicStatIds.ArcaneScroll,
+            RelicStatIds.HeftyTablet,
+            RelicStatIds.SeaGlass,
+        };
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        Assert.Equal("Cards upgraded: [gold]Strike+[/gold], [gold]Bash+[/gold]", RelicStatFormatter.Format(p, RelicStatIds.FragrantMushroom, owned));
+        Assert.Equal("Cards obtained: [gold]Whirlwind[/gold]", RelicStatFormatter.Format(p, RelicStatIds.NewLeaf, owned));
+        Assert.Equal("Cards transformed: [gold]Strike[/gold], [gold]Defend[/gold]", RelicStatFormatter.Format(p, RelicStatIds.Claws, owned));
+        Assert.Equal("Cards enchanted: [gold]Strike[/gold], [gold]Bash[/gold]", RelicStatFormatter.Format(p, RelicStatIds.BeautifulBracelet, owned));
+        Assert.Equal("Cards enchanted: [gold]Shrug It Off[/gold]", RelicStatFormatter.Format(p, RelicStatIds.Kifuda, owned));
+        Assert.Equal("Cards removed: [gold]Strike[/gold], [gold]Strike[/gold]", RelicStatFormatter.Format(p, RelicStatIds.EmptyCage, owned));
+        Assert.Equal("Cards removed: [gold]Strike[/gold], [gold]Defend[/gold], [gold]Ascender's Bane[/gold]", RelicStatFormatter.Format(p, RelicStatIds.PreservedFog, owned));
+        Assert.Equal("Cards removed: Unknown\nSoots generated: [blue]0[/blue]\nPer turn: [blue]0[/blue]\nPer combat: [blue]0[/blue]", RelicStatFormatter.Format(p, RelicStatIds.BiiigHug, owned));
+        Assert.Equal("Card copied: [gold]Demon Form+[/gold]", RelicStatFormatter.Format(p, RelicStatIds.DollysMirror, owned));
+        Assert.Equal("Cards obtained: [gold]Offering[/gold]", RelicStatFormatter.Format(p, RelicStatIds.ArcaneScroll, owned));
+        Assert.Equal("Cards obtained: [gold]Impervious[/gold]", RelicStatFormatter.Format(p, RelicStatIds.HeftyTablet, owned));
+        Assert.Equal("Cards obtained: [gold]Blade Dance[/gold], [gold]Accuracy[/gold]", RelicStatFormatter.Format(p, RelicStatIds.SeaGlass, owned));
+
+        store.AppendCards(1UL, RelicStatIds.BiiigHug, new[] { "Strike", "Defend" });
+        store.IncrementAmount(1UL, RelicStatIds.BiiigHug, 4);
+        Assert.Equal(
+            "Cards removed: [gold]Strike[/gold], [gold]Defend[/gold]\nSoots generated: [blue]4[/blue]\nPer turn: [blue]0.333[/blue]\nPer combat: [blue]1[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.BiiigHug, owned));
+
+        using var doc = JsonDocument.Parse(store.ToJsonObject().ToJsonString());
+        var restored = RunRelicStatsStore.FromJsonElement(doc.RootElement);
+        Assert.Equal(
+            "Cards removed: [gold]Strike[/gold], [gold]Defend[/gold]\nSoots generated: [blue]4[/blue]\nPer turn: [blue]0.333[/blue]\nPer combat: [blue]1[/blue]",
+            RelicStatFormatter.Format(restored.GetOrCreatePlayer(1UL), RelicStatIds.BiiigHug, owned));
     }
 }

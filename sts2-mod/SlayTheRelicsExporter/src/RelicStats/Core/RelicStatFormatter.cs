@@ -61,6 +61,7 @@ public static class RelicStatFormatter
             RelicStatKind.PaelsEye => FormatPaelsEye(record.Amount, record.SecondaryAmount),
             RelicStatKind.VitruvianMinion => FormatVitruvianMinion(record.Amount, record.SecondaryAmount, totalCombats, totalTurns),
             RelicStatKind.BoomingConch => FormatBoomingConch(record.Amount, record.SecondaryAmount, totalCombats),
+            RelicStatKind.BiiigHug => FormatBiiigHug(record.Cards, record.Amount, totalCombats, totalTurns),
             _ => "",
         };
     }
@@ -202,6 +203,9 @@ public static class RelicStatFormatter
 
         return label + string.Join(", ", cards.Select(Gold));
     }
+
+    private static string FormatBiiigHug(List<string>? cards, int sootsGenerated, int totalCombats, int totalTurns) =>
+        $"{FormatCardList("Cards removed: ", cards)}\n{FormatCombatExtended("Soots generated: ", sootsGenerated, totalCombats, totalTurns)}";
 
     private static int GetBucket(int[]? buckets, int index) =>
         buckets != null && index >= 0 && index < buckets.Length ? buckets[index] : 0;

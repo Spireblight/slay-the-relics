@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -352,5 +353,40 @@ internal abstract class CardUpgradeCountRelicStat<TRelic> : RelicStatTracker<TRe
         {
             store.IncrementAmount(owner.NetId, StorageKey, cardTitles.Count);
         }
+    }
+}
+
+internal abstract class CardEnchantRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.CardList;
+    public override string Label => "Cards enchanted: ";
+
+    public override void OnCardEnchanted(Player owner, AbstractModel sourceModel, string cardTitle, RunRelicStatsStore store)
+    {
+        store.AppendCards(owner.NetId, StorageKey, new[] { cardTitle });
+    }
+}
+
+internal abstract class CardRemovalRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.CardList;
+    public override string Label => "Cards removed: ";
+
+    public override void OnCardsRemovedFromDeck(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store)
+    {
+        store.AppendCards(owner.NetId, StorageKey, cardTitles);
+    }
+}
+
+internal abstract class CardDeckAddRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.CardList;
+    public override string Label => "Cards obtained: ";
+
+    protected virtual bool ShouldRecordCard(CardModel card) => true;
+
+    public override void OnCardsAddedToDeck(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store)
+    {
+        store.AppendCards(owner.NetId, StorageKey, cards.Where(ShouldRecordCard).Select(c => c.Title));
     }
 }

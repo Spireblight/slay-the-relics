@@ -22,6 +22,7 @@ public enum RelicStatKind
     PaelsEye,
     VitruvianMinion,
     BoomingConch,
+    BiiigHug,
 }
 
 public sealed record RelicStatDefinition(
@@ -224,6 +225,33 @@ public static class RelicStatIds
     public const string RazorTooth = "RAZOR_TOOTH";
     public const string StoneCracker = "STONE_CRACKER";
     public const string LavaLamp = "LAVA_LAMP";
+
+    // Group 7 tracked relics
+    public const string FragrantMushroom = "FRAGRANT_MUSHROOM";
+    public const string NewLeaf = "NEW_LEAF";
+    public const string Claws = "CLAWS";
+    public const string BeautifulBracelet = "BEAUTIFUL_BRACELET";
+    public const string ElectricShrymp = "ELECTRIC_SHRYMP";
+    public const string GnarledHammer = "GNARLED_HAMMER";
+    public const string Kifuda = "KIFUDA";
+    public const string NutritiousSoup = "NUTRITIOUS_SOUP";
+    public const string PaelsClaw = "PAELS_CLAW";
+    public const string PaelsGrowth = "PAELS_GROWTH";
+    public const string PunchDagger = "PUNCH_DAGGER";
+    public const string RoyalStamp = "ROYAL_STAMP";
+    public const string TriBoomerang = "TRI_BOOMERANG";
+    public const string EmptyCage = "EMPTY_CAGE";
+    public const string PrecariousShears = "PRECARIOUS_SHEARS";
+    public const string PreciseScissors = "PRECISE_SCISSORS";
+    public const string PreservedFog = "PRESERVED_FOG";
+    public const string BiiigHug = "BIIIG_HUG";
+    public const string ArcaneScroll = "ARCANE_SCROLL";
+    public const string DollysMirror = "DOLLYS_MIRROR";
+    public const string HeftyTablet = "HEFTY_TABLET";
+    public const string LeadPaperweight = "LEAD_PAPERWEIGHT";
+    public const string MassiveScroll = "MASSIVE_SCROLL";
+    public const string ScrollBoxes = "SCROLL_BOXES";
+    public const string SeaGlass = "SEA_GLASS";
 
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
@@ -434,6 +462,33 @@ public static class RelicStatIds
             [RazorTooth] = new(RazorTooth, RelicStatKind.CombatExtendedInt, "Cards upgraded: "),
             [StoneCracker] = new(StoneCracker, RelicStatKind.CombatOnlyInt, "Cards upgraded: "),
             [LavaLamp] = new(LavaLamp, RelicStatKind.SingleInt, "Cards upgraded: "),
+
+            // Group 7
+            [FragrantMushroom] = new(FragrantMushroom, RelicStatKind.CardList, "Cards upgraded: "),
+            [NewLeaf] = new(NewLeaf, RelicStatKind.CardList, "Cards obtained: "),
+            [Claws] = new(Claws, RelicStatKind.CardList, "Cards transformed: "),
+            [BeautifulBracelet] = new(BeautifulBracelet, RelicStatKind.CardList, "Cards enchanted: "),
+            [ElectricShrymp] = new(ElectricShrymp, RelicStatKind.CardList, "Cards enchanted: "),
+            [GnarledHammer] = new(GnarledHammer, RelicStatKind.CardList, "Cards enchanted: "),
+            [Kifuda] = new(Kifuda, RelicStatKind.CardList, "Cards enchanted: "),
+            [NutritiousSoup] = new(NutritiousSoup, RelicStatKind.CardList, "Cards enchanted: "),
+            [PaelsClaw] = new(PaelsClaw, RelicStatKind.CardList, "Cards enchanted: "),
+            [PaelsGrowth] = new(PaelsGrowth, RelicStatKind.CardList, "Cards enchanted: "),
+            [PunchDagger] = new(PunchDagger, RelicStatKind.CardList, "Cards enchanted: "),
+            [RoyalStamp] = new(RoyalStamp, RelicStatKind.CardList, "Cards enchanted: "),
+            [TriBoomerang] = new(TriBoomerang, RelicStatKind.CardList, "Cards enchanted: "),
+            [EmptyCage] = new(EmptyCage, RelicStatKind.CardList, "Cards removed: "),
+            [PrecariousShears] = new(PrecariousShears, RelicStatKind.CardList, "Cards removed: "),
+            [PreciseScissors] = new(PreciseScissors, RelicStatKind.CardList, "Cards removed: "),
+            [PreservedFog] = new(PreservedFog, RelicStatKind.CardList, "Cards removed: "),
+            [BiiigHug] = new(BiiigHug, RelicStatKind.BiiigHug, ""),
+            [ArcaneScroll] = new(ArcaneScroll, RelicStatKind.CardList, "Cards obtained: "),
+            [DollysMirror] = new(DollysMirror, RelicStatKind.CardList, "Card copied: "),
+            [HeftyTablet] = new(HeftyTablet, RelicStatKind.CardList, "Cards obtained: "),
+            [LeadPaperweight] = new(LeadPaperweight, RelicStatKind.CardList, "Cards obtained: "),
+            [MassiveScroll] = new(MassiveScroll, RelicStatKind.CardList, "Cards obtained: "),
+            [ScrollBoxes] = new(ScrollBoxes, RelicStatKind.CardList, "Cards obtained: "),
+            [SeaGlass] = new(SeaGlass, RelicStatKind.CardList, "Cards obtained: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

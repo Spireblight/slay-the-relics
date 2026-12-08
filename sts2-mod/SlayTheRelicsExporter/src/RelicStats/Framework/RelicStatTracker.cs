@@ -76,7 +76,12 @@ internal abstract class RelicStatTracker
     public virtual void OnOrbPassiveTriggered(Player owner, AbstractModel sourceModel, OrbModel orb, RunRelicStatsStore store) { }
     public virtual void OnCardMadeFree(Player owner, AbstractModel sourceModel, CardModel card, int energySaved, int starsSaved, RunRelicStatsStore store) { }
     public virtual void OnCardsTransformed(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store) { }
+    public virtual void OnOriginalCardsTransformed(Player owner, AbstractModel sourceModel, IReadOnlyList<string> originalTitles, RunRelicStatsStore store) { }
     public virtual void OnCardsUpgraded(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store) { }
+    public virtual void OnCardEnchanted(Player owner, AbstractModel sourceModel, string cardTitle, RunRelicStatsStore store) { }
+    public virtual void OnCardsRemovedFromDeck(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store) { }
+    public virtual void OnCardsAddedToDeck(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store) { }
+    public virtual void OnCombatCardsGenerated(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store) { }
     public virtual void OnPotionProcured(Player owner, AbstractModel sourceModel, PotionModel potion, RunRelicStatsStore store) { }
     public virtual void OnCardExhausted(Player owner, AbstractModel sourceModel, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnStarsGained(Player owner, AbstractModel sourceModel, int starsGained, RunRelicStatsStore store) { }
