@@ -19,8 +19,8 @@ States:
 
 | Status | Count | Share |
 | --- | ---: | ---: |
-| ✅ implemented | 167 | 53.0% |
-| ⬜ not implemented | 68 | 21.6% |
+| ✅ implemented | 175 | 55.6% |
+| ⬜ not implemented | 60 | 19.0% |
 | 🚫 rejected | 80 | 25.4% |
 | **Total** | **315** | **100.0%** |
 
@@ -30,10 +30,10 @@ States:
 | --- | ---: | ---: | ---: | ---: |
 | Starter | 7 | 1 | 4 | 12 |
 | Common | 18 | 1 | 12 | 31 |
-| Uncommon | 32 | 1 | 9 | 42 |
-| Rare | 38 | 9 | 6 | 53 |
-| Shop | 12 | 14 | 5 | 31 |
-| Event | 24 | 5 | 14 | 43 |
+| Uncommon | 33 | 0 | 9 | 42 |
+| Rare | 43 | 4 | 6 | 53 |
+| Shop | 13 | 13 | 5 | 31 |
+| Event | 25 | 4 | 14 | 43 |
 | Ancient | 36 | 37 | 29 | 102 |
 | None | 0 | 0 | 1 | 1 |
 
@@ -56,7 +56,7 @@ States:
 | Bath Towel | `BATH_TOWEL` | Event | Event | ✅ implemented | [BathTowelStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BathTowelStat.cs) |  |
 | Beating Remnant | `BEATING_REMNANT` | Rare | Shared | ✅ implemented | [BeatingRemnantStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BeatingRemnantStat.cs) |  |
 | Beautiful Bracelet | `BEAUTIFUL_BRACELET` | Ancient | Event | ⬜ not implemented | — |  |
-| Bellows | `BELLOWS` | Rare | Shared | ⬜ not implemented | — |  |
+| Bellows | `BELLOWS` | Rare | Shared | ✅ implemented | [BellowsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BellowsStat.cs) |  |
 | Belt Buckle | `BELT_BUCKLE` | Shop | Shared | ⬜ not implemented | — |  |
 | Big Hat | `BIG_HAT` | Rare | Necrobinder | 🚫 rejected | — | Static combat-start Ethereal cards |
 | Big Mushroom | `BIG_MUSHROOM` | Event | Event | 🚫 rejected | — | Flat Max HP on pickup and static turn-1 draw penalty |
@@ -70,7 +70,7 @@ States:
 | Blood Vial??? | `FAKE_BLOOD_VIAL` | Event | Event | ✅ implemented | [FakeBloodVialStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FakeBloodVialStat.cs) |  |
 | Blood-Soaked Rose | `BLOOD_SOAKED_ROSE` | Ancient | Event | 🚫 rejected | — | Flat +1 Energy per turn and fixed Curse on pickup |
 | Bone Flute | `BONE_FLUTE` | Common | Necrobinder | ✅ implemented | [BoneFluteStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BoneFluteStat.cs) |  |
-| Bone Tea | `BONE_TEA` | Event | Event | ⬜ not implemented | — |  |
+| Bone Tea | `BONE_TEA` | Event | Event | ✅ implemented | [BoneTeaStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BoneTeaStat.cs) |  |
 | Book of Five Rings | `BOOK_OF_FIVE_RINGS` | Common | Shared | ✅ implemented | [BookOfFiveRingsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookOfFiveRingsStat.cs) |  |
 | Book Repair Knife | `BOOK_REPAIR_KNIFE` | Uncommon | Necrobinder | ✅ implemented | [BookRepairKnifeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookRepairKnifeStat.cs) |  |
 | Bookmark | `BOOKMARK` | Rare | Necrobinder | ✅ implemented | [BookmarkStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookmarkStat.cs) |  |
@@ -132,7 +132,7 @@ States:
 | Forgotten Soul | `FORGOTTEN_SOUL` | Event | Event | ✅ implemented | [ForgottenSoulStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ForgottenSoulStat.cs) |  |
 | Fragrant Mushroom | `FRAGRANT_MUSHROOM` | Event | Event | ⬜ not implemented | — |  |
 | Fresnel Lens | `FRESNEL_LENS` | Event | Shared | ⬜ not implemented | — |  |
-| Frozen Egg | `FROZEN_EGG` | Rare | Shared | ⬜ not implemented | — |  |
+| Frozen Egg | `FROZEN_EGG` | Rare | Shared | ✅ implemented | [FrozenEggStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FrozenEggStat.cs) |  |
 | Funerary Mask | `FUNERARY_MASK` | Uncommon | Necrobinder | 🚫 rejected | — | Static combat-start Souls |
 | Fur Coat | `FUR_COAT` | Ancient | Event | ⬜ not implemented | — |  |
 | Galactic Dust | `GALACTIC_DUST` | Uncommon | Regent | ✅ implemented | [GalacticDustStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/GalacticDustStat.cs) |  |
@@ -171,7 +171,7 @@ States:
 | Lantern | `LANTERN` | Common | Shared | 🚫 rejected | — | Static combat-start Energy |
 | Large Capsule | `LARGE_CAPSULE` | Ancient | Event | ⬜ not implemented | — |  |
 | Lasting Candy | `LASTING_CANDY` | Uncommon | Event | ✅ implemented | [LastingCandyStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/LastingCandyStat.cs) |  |
-| Lava Lamp | `LAVA_LAMP` | Shop | Shared | ⬜ not implemented | — |  |
+| Lava Lamp | `LAVA_LAMP` | Shop | Shared | ✅ implemented | [LavaLampStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/LavaLampStat.cs) |  |
 | Lava Rock | `LAVA_ROCK` | Ancient | Event | 🚫 rejected | — | Fixed Act 1 Boss relic drop |
 | Lead Paperweight | `LEAD_PAPERWEIGHT` | Ancient | Event | ⬜ not implemented | — |  |
 | Leafy Poultice | `LEAFY_POULTICE` | Ancient | Event | ✅ implemented | [LeafyPoulticeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/LeafyPoulticeStat.cs) |  |
@@ -199,7 +199,7 @@ States:
 | Mini Regent | `MINI_REGENT` | Rare | Regent | ✅ implemented | [MiniRegentStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MiniRegentStat.cs) |  |
 | Miniature Cannon | `MINIATURE_CANNON` | Uncommon | Shared | ✅ implemented | [MiniatureCannonStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MiniatureCannonStat.cs) |  |
 | Miniature Tent | `MINIATURE_TENT` | Shop | Shared | ⬜ not implemented | — |  |
-| Molten Egg | `MOLTEN_EGG` | Rare | Shared | ⬜ not implemented | — |  |
+| Molten Egg | `MOLTEN_EGG` | Rare | Shared | ✅ implemented | [MoltenEggStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MoltenEggStat.cs) |  |
 | Mr. Struggles | `MR_STRUGGLES` | Event | Event | ✅ implemented | [MrStrugglesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MrStrugglesStat.cs) |  |
 | Mummified Hand | `MUMMIFIED_HAND` | Rare | Shared | ✅ implemented | [MummifiedHandStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MummifiedHandStat.cs) |  |
 | Music Box | `MUSIC_BOX` | Ancient | Event | ⬜ not implemented | — |  |
@@ -260,7 +260,7 @@ States:
 | Punch Dagger | `PUNCH_DAGGER` | Shop | Shared | ⬜ not implemented | — |  |
 | Radiant Pearl | `RADIANT_PEARL` | Ancient | Event | 🚫 rejected | — | Static combat-start Luminesce |
 | Rainbow Ring | `RAINBOW_RING` | Rare | Shared | ✅ implemented | [RainbowRingStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RainbowRingStat.cs) |  |
-| Razor Tooth | `RAZOR_TOOTH` | Rare | Event | ⬜ not implemented | — |  |
+| Razor Tooth | `RAZOR_TOOTH` | Rare | Event | ✅ implemented | [RazorToothStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RazorToothStat.cs) |  |
 | Red Mask | `RED_MASK` | Common | Shared | 🚫 rejected | — | Static combat-start Weak |
 | Red Skull | `RED_SKULL` | Common | Ironclad | ⬜ not implemented | — |  |
 | Regal Pillow | `REGAL_PILLOW` | Common | Shared | ✅ implemented | [RegalPillowStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RegalPillowStat.cs) |  |
@@ -298,7 +298,7 @@ States:
 | Sparkling Rouge | `SPARKLING_ROUGE` | Uncommon | Event | 🚫 rejected | — | Static turn-3 Strength and Dexterity |
 | Spiked Gauntlets | `SPIKED_GAUNTLETS` | Ancient | Event | ✅ implemented | [SpikedGauntletsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/SpikedGauntletsStat.cs) |  |
 | Stone Calendar | `STONE_CALENDAR` | Rare | Shared | ✅ implemented | [StoneCalendarStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StoneCalendarStat.cs) |  |
-| Stone Cracker | `STONE_CRACKER` | Uncommon | Shared | ⬜ not implemented | — |  |
+| Stone Cracker | `STONE_CRACKER` | Uncommon | Shared | ✅ implemented | [StoneCrackerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StoneCrackerStat.cs) |  |
 | Stone Humidifier | `STONE_HUMIDIFIER` | Ancient | Event | ✅ implemented | [StoneHumidifierStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StoneHumidifierStat.cs) |  |
 | Storybook | `STORYBOOK` | Ancient | Event | ✅ implemented | [StorybookStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StorybookStat.cs) |  |
 | Storyteller | `STORYTELLER` | Starter | Event | ✅ implemented | [StorytellerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StorytellerStat.cs) |  |
@@ -325,7 +325,7 @@ States:
 | Tormentous Collar | `TORMENTOUS_COLLAR` | Event | Event | 🚫 rejected | — | Static Elite combat-start Weak |
 | Touch of Orobas | `TOUCH_OF_OROBAS` | Ancient | Event | 🚫 rejected | — | Self-describing vanilla tooltip |
 | Tough Bandages | `TOUGH_BANDAGES` | Rare | Silent | ✅ implemented | [ToughBandagesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ToughBandagesStat.cs) |  |
-| Toxic Egg | `TOXIC_EGG` | Rare | Shared | ⬜ not implemented | — |  |
+| Toxic Egg | `TOXIC_EGG` | Rare | Shared | ✅ implemented | [ToxicEggStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ToxicEggStat.cs) |  |
 | Toy Box | `TOY_BOX` | Ancient | Event | ⬜ not implemented | — |  |
 | Tri-Boomerang | `TRI_BOOMERANG` | Ancient | Event | ⬜ not implemented | — |  |
 | Tungsten Rod | `TUNGSTEN_ROD` | Rare | Shared | ✅ implemented | [TungstenRodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/TungstenRodStat.cs) |  |

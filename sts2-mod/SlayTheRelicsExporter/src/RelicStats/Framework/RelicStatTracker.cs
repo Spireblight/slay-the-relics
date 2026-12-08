@@ -90,6 +90,7 @@ internal abstract class RelicStatTracker
     public virtual void OnPreventedBlockClear(Player owner, RelicModel relic, Creature creature, int currentBlock, RunRelicStatsStore store) { }
     public virtual void OnDrawPrevented(Player owner, RelicModel relic, int cardsBlocked, RunRelicStatsStore store) { }
     public virtual void OnModifiedCardPlayCount(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store) { }
+    public virtual void OnModifiedCardAddedToDeck(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnModifiedRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedRestSiteHealRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedOrbPassiveTriggerCount(Player owner, RelicModel relic, OrbModel orb, RunRelicStatsStore store) { }

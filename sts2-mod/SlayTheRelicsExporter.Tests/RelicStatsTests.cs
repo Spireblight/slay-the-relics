@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly167Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly175Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(167, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(175, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -78,6 +78,14 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BrilliantScarf));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.JeweledMask));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.ThrowingAxe));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.MoltenEgg));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.ToxicEgg));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FrozenEgg));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Bellows));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BoneTea));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.RazorTooth));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.StoneCracker));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.LavaLamp));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -1030,5 +1038,66 @@ public class RelicStatsTests
         Assert.Equal(
             "Energy discounted: [blue]6[/blue]\nStars discounted: [blue]3[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]1.5[/blue]",
             RelicStatFormatter.Format(p, RelicStatIds.JeweledMask, owned));
+    }
+
+    [Fact]
+    public void Formatter_Group6TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.MoltenEgg);
+        store.IncrementAmount(1UL, RelicStatIds.MoltenEgg, 4);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.ToxicEgg);
+        store.IncrementAmount(1UL, RelicStatIds.ToxicEgg, 7);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.FrozenEgg);
+        store.IncrementAmount(1UL, RelicStatIds.FrozenEgg, 2);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Bellows);
+        store.IncrementAmount(1UL, RelicStatIds.Bellows, 10);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BoneTea);
+        store.IncrementAmount(1UL, RelicStatIds.BoneTea, 5);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.RazorTooth);
+        store.IncrementAmount(1UL, RelicStatIds.RazorTooth, 9);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.StoneCracker);
+        store.IncrementAmount(1UL, RelicStatIds.StoneCracker, 8);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.LavaLamp);
+        store.IncrementAmount(1UL, RelicStatIds.LavaLamp, 3);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.MoltenEgg,
+            RelicStatIds.ToxicEgg,
+            RelicStatIds.FrozenEgg,
+            RelicStatIds.Bellows,
+            RelicStatIds.BoneTea,
+            RelicStatIds.RazorTooth,
+            RelicStatIds.StoneCracker,
+            RelicStatIds.LavaLamp,
+        };
+
+        Assert.Equal("Cards upgraded: [blue]4[/blue]", RelicStatFormatter.Format(p, RelicStatIds.MoltenEgg, owned));
+        Assert.Equal("Cards upgraded: [blue]7[/blue]", RelicStatFormatter.Format(p, RelicStatIds.ToxicEgg, owned));
+        Assert.Equal("Cards upgraded: [blue]2[/blue]", RelicStatFormatter.Format(p, RelicStatIds.FrozenEgg, owned));
+        Assert.Equal(
+            "Cards upgraded: [blue]10[/blue]\nPer combat: [blue]2.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Bellows, owned));
+        Assert.Equal("Cards upgraded: [blue]5[/blue]", RelicStatFormatter.Format(p, RelicStatIds.BoneTea, owned));
+        Assert.Equal(
+            "Cards upgraded: [blue]9[/blue]\nPer turn: [blue]0.75[/blue]\nPer combat: [blue]2.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.RazorTooth, owned));
+        Assert.Equal(
+            "Cards upgraded: [blue]8[/blue]\nPer combat: [blue]2[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.StoneCracker, owned));
+        Assert.Equal("Cards upgraded: [blue]3[/blue]", RelicStatFormatter.Format(p, RelicStatIds.LavaLamp, owned));
     }
 }

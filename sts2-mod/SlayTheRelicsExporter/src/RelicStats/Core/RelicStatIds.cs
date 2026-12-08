@@ -215,6 +215,16 @@ public static class RelicStatIds
     public const string JeweledMask = "JEWELED_MASK";
     public const string ThrowingAxe = "THROWING_AXE";
 
+    // Group 6 tracked relics
+    public const string MoltenEgg = "MOLTEN_EGG";
+    public const string ToxicEgg = "TOXIC_EGG";
+    public const string FrozenEgg = "FROZEN_EGG";
+    public const string Bellows = "BELLOWS";
+    public const string BoneTea = "BONE_TEA";
+    public const string RazorTooth = "RAZOR_TOOTH";
+    public const string StoneCracker = "STONE_CRACKER";
+    public const string LavaLamp = "LAVA_LAMP";
+
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
         {
@@ -414,6 +424,16 @@ public static class RelicStatIds
             [BrilliantScarf] = new(BrilliantScarf, RelicStatKind.MummifiedHand, "Energy discounted: "),
             [JeweledMask] = new(JeweledMask, RelicStatKind.MummifiedHand, "Energy discounted: "),
             [ThrowingAxe] = new(ThrowingAxe, RelicStatKind.SingleInt, "Cards replayed: "),
+
+            // Group 6
+            [MoltenEgg] = new(MoltenEgg, RelicStatKind.SingleInt, "Cards upgraded: "),
+            [ToxicEgg] = new(ToxicEgg, RelicStatKind.SingleInt, "Cards upgraded: "),
+            [FrozenEgg] = new(FrozenEgg, RelicStatKind.SingleInt, "Cards upgraded: "),
+            [Bellows] = new(Bellows, RelicStatKind.CombatOnlyInt, "Cards upgraded: "),
+            [BoneTea] = new(BoneTea, RelicStatKind.SingleInt, "Cards upgraded: "),
+            [RazorTooth] = new(RazorTooth, RelicStatKind.CombatExtendedInt, "Cards upgraded: "),
+            [StoneCracker] = new(StoneCracker, RelicStatKind.CombatOnlyInt, "Cards upgraded: "),
+            [LavaLamp] = new(LavaLamp, RelicStatKind.SingleInt, "Cards upgraded: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

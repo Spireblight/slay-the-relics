@@ -586,26 +586,45 @@ internal static class EngineObservers
     private static class CardCmdTransformObserver
     {
         [HarmonyPrefix]
-        private static void Prefix(out AbstractModel? __state) =>
-            __state = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
+        private static void Prefix(out (bool Active, AbstractModel? Source) __state) =>
+            __state = RelicStatsManager.IsTrackingActive
+                ? (true, ActiveModelStack.ResolveActiveModel(null))
+                : (false, null);
 
         [HarmonyPostfix]
-        private static void Postfix(AbstractModel? __state, ref Task<IEnumerable<CardPileAddResult>> __result)
+        private static void Postfix((bool Active, AbstractModel? Source) __state, ref Task<IEnumerable<CardPileAddResult>> __result)
         {
-            if (__state == null) return;
-            var source = __state;
+            if (!__state.Active) return;
+            var source = __state.Source;
             __result = AsyncTaskTracker.WrapTask(__result, results =>
             {
                 if (!RelicStatsManager.IsTrackingActive) return;
-                var titles = results
-                    .Where(r => r.success && r.cardAdded != null)
-                    .Select(r => r.cardAdded!.Title)
-                    .ToList();
+                var resultList = results as IList<CardPileAddResult> ?? results.ToList();
 
-                if (titles.Count == 0) return;
+                if (source != null)
+                {
+                    var titles = resultList
+                        .Where(r => r.success && r.cardAdded != null)
+                        .Select(r => r.cardAdded!.Title)
+                        .ToList();
 
-                RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
-                    tracker.OnCardsTransformed(owner, model, titles, RelicStatsManager.ActiveRunStore));
+                    if (titles.Count > 0)
+                    {
+                        RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                            tracker.OnCardsTransformed(owner, model, titles, RelicStatsManager.ActiveRunStore));
+                    }
+                }
+
+                foreach (var r in resultList)
+                {
+                    if (!r.success || r.cardAdded == null || r.modifyingModels == null)
+                        continue;
+
+                    foreach (var relic in r.modifyingModels.OfType<RelicModel>())
+                    {
+                        DispatchModifiedCardAddedToDeck(relic, r.cardAdded);
+                    }
+                }
             });
         }
     }
@@ -615,17 +634,26 @@ internal static class EngineObservers
     {
         [HarmonyPrefix]
         private static void Prefix(
-            IEnumerable<CardModel> cards,
+            ref IEnumerable<CardModel> cards,
             out (AbstractModel Source, List<string> Titles)? __state)
         {
-            var source = RelicStatsManager.IsTrackingActive ? ActiveModelStack.ResolveActiveModel(null) : null;
+            if (!RelicStatsManager.IsTrackingActive || CombatManager.Instance.IsEnding)
+            {
+                __state = null;
+                return;
+            }
+
+            var source = ActiveModelStack.ResolveActiveModel(null);
             if (source == null)
             {
                 __state = null;
                 return;
             }
 
-            var titles = cards.Where(c => c.IsUpgradable).Select(c => c.Title).ToList();
+            var list = cards as IList<CardModel> ?? cards.ToList();
+            cards = list;
+
+            var titles = list.Where(c => c.IsUpgradable).Select(c => c.Title).ToList();
             __state = titles.Count > 0 ? (source, titles) : null;
         }
 
@@ -1383,6 +1411,120 @@ internal static class EngineObservers
                     tracker.OnModifiedCardPlayCount(owner, relic, card, RelicStatsManager.ActiveRunStore);
                 }
             }
+        }
+    }
+
+    private static readonly ConditionalWeakTable<CardModel, CardCreationResult> CardCreationResultsByCard = new();
+
+    private static void DispatchModifiedCardAddedToDeck(RelicModel relic, CardModel card)
+    {
+        var owner = RelicStatsManager.TryGetRelicOwner(relic);
+        if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+        {
+            tracker.OnModifiedCardAddedToDeck(owner, relic, card, RelicStatsManager.ActiveRunStore);
+        }
+    }
+
+    [HarmonyPatch(typeof(CardCreationResult), nameof(CardCreationResult.ModifyCard), new[] { typeof(CardModel), typeof(RelicModel) })]
+    private static class CardCreationResultModifyCardWithRelicObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(CardCreationResult __instance, CardModel card)
+        {
+            if (RelicStatsManager.IsTrackingActive)
+            {
+                CardCreationResultsByCard.AddOrUpdate(card, __instance);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(CardCreationResult), nameof(CardCreationResult.ModifyCard), new[] { typeof(CardModel) })]
+    private static class CardCreationResultModifyCardObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(CardCreationResult __instance, CardModel card)
+        {
+            if (RelicStatsManager.IsTrackingActive)
+            {
+                CardCreationResultsByCard.AddOrUpdate(card, __instance);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(CardPileCmd), nameof(CardPileCmd.Add), new[]
+    {
+        typeof(IEnumerable<CardModel>),
+        typeof(CardPile),
+        typeof(CardPilePosition),
+        typeof(AbstractModel),
+        typeof(bool),
+        typeof(bool),
+    })]
+    private static class CardPileCmdAddDeckObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(
+            ref IEnumerable<CardModel> cards,
+            CardPile newPile,
+            out List<CardModel>? __state)
+        {
+            if (!RelicStatsManager.IsTrackingActive || newPile.Type != PileType.Deck)
+            {
+                __state = null;
+                return;
+            }
+
+            var list = cards.ToList();
+            cards = list;
+            __state = list;
+        }
+
+        [HarmonyPostfix]
+        private static void Postfix(List<CardModel>? __state, ref Task<IReadOnlyList<CardPileAddResult>> __result)
+        {
+            if (__state == null)
+                return;
+
+            var inputCards = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, results =>
+            {
+                if (!RelicStatsManager.IsTrackingActive)
+                    return;
+
+                int count = Math.Min(inputCards.Count, results.Count);
+                for (int i = 0; i < count; i++)
+                {
+                    var r = results[i];
+                    if (!r.success || r.oldPile != null || r.cardAdded == null)
+                        continue;
+
+                    HashSet<RelicModel>? notified = null;
+                    if (CardCreationResultsByCard.TryGetValue(inputCards[i], out var creationResult))
+                    {
+                        CardCreationResultsByCard.Remove(inputCards[i]);
+                        foreach (var relic in creationResult.ModifyingRelics)
+                        {
+                            notified ??= new HashSet<RelicModel>();
+                            if (notified.Add(relic))
+                            {
+                                DispatchModifiedCardAddedToDeck(relic, r.cardAdded);
+                            }
+                        }
+                    }
+
+                    if (r.modifyingModels != null)
+                    {
+                        foreach (var relic in r.modifyingModels.OfType<RelicModel>())
+                        {
+                            notified ??= new HashSet<RelicModel>();
+                            if (notified.Add(relic))
+                            {
+                                DispatchModifiedCardAddedToDeck(relic, r.cardAdded);
+                            }
+                        }
+                    }
+                }
+            });
         }
     }
 }

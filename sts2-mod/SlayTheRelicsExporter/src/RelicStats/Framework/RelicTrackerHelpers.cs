@@ -331,3 +331,26 @@ internal abstract class DamageModifierRelicStat<TRelic> : RelicStatTracker<TReli
         }
     }
 }
+
+internal abstract class DeckCardModifierCountRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.SingleInt;
+
+    public override void OnModifiedCardAddedToDeck(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store)
+    {
+        store.IncrementAmount(owner.NetId, StorageKey);
+    }
+}
+
+internal abstract class CardUpgradeCountRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override string Label => "Cards upgraded: ";
+
+    public override void OnCardsUpgraded(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store)
+    {
+        if (cardTitles.Count > 0)
+        {
+            store.IncrementAmount(owner.NetId, StorageKey, cardTitles.Count);
+        }
+    }
+}
