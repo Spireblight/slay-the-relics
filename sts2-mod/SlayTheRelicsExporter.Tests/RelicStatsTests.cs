@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly200Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly209Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(200, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(209, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -111,6 +111,15 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.MassiveScroll));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.ScrollBoxes));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.SeaGlass));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BingBong));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningSticks));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.MusicBox));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.HistoryCourse));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PowerCell));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.FresnelLens));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Glitter));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.WingCharm));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.UnsettlingLamp));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -1210,5 +1219,73 @@ public class RelicStatsTests
         Assert.Equal(
             "Cards removed: [gold]Strike[/gold], [gold]Defend[/gold]\nSoots generated: [blue]4[/blue]\nPer turn: [blue]0.333[/blue]\nPer combat: [blue]1[/blue]",
             RelicStatFormatter.Format(restored.GetOrCreatePlayer(1UL), RelicStatIds.BiiigHug, owned));
+    }
+
+    [Fact]
+    public void Formatter_Group8TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BingBong);
+        store.IncrementAmount(1UL, RelicStatIds.BingBong, 7);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BurningSticks);
+        store.IncrementAmount(1UL, RelicStatIds.BurningSticks, 4);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.MusicBox);
+        store.IncrementAmount(1UL, RelicStatIds.MusicBox, 9);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.HistoryCourse);
+        store.IncrementAmount(1UL, RelicStatIds.HistoryCourse, 6);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PowerCell);
+        store.IncrementAmount(1UL, RelicStatIds.PowerCell, 8);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.FresnelLens);
+        store.IncrementAmount(1UL, RelicStatIds.FresnelLens, 5);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Glitter);
+        store.IncrementAmount(1UL, RelicStatIds.Glitter, 3);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.WingCharm);
+        store.IncrementAmount(1UL, RelicStatIds.WingCharm, 2);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.UnsettlingLamp);
+        store.IncrementAmount(1UL, RelicStatIds.UnsettlingLamp, 6);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.BingBong,
+            RelicStatIds.BurningSticks,
+            RelicStatIds.MusicBox,
+            RelicStatIds.HistoryCourse,
+            RelicStatIds.PowerCell,
+            RelicStatIds.FresnelLens,
+            RelicStatIds.Glitter,
+            RelicStatIds.WingCharm,
+            RelicStatIds.UnsettlingLamp,
+        };
+
+        Assert.Equal("Cards copied: [blue]7[/blue]", RelicStatFormatter.Format(p, RelicStatIds.BingBong, owned));
+        Assert.Equal("Skills generated: [blue]4[/blue]", RelicStatFormatter.Format(p, RelicStatIds.BurningSticks, owned));
+        Assert.Equal(
+            "Attacks generated: [blue]9[/blue]\nPer turn: [blue]0.75[/blue]\nPer combat: [blue]2.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.MusicBox, owned));
+        Assert.Equal(
+            "Attacks replayed: [blue]6[/blue]\nPer turn: [blue]0.5[/blue]\nPer combat: [blue]1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.HistoryCourse, owned));
+        Assert.Equal(
+            "Cards fetched: [blue]8[/blue]\nPer combat: [blue]2[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.PowerCell, owned));
+        Assert.Equal("Cards enchanted: [blue]5[/blue]", RelicStatFormatter.Format(p, RelicStatIds.FresnelLens, owned));
+        Assert.Equal("Cards enchanted: [blue]3[/blue]", RelicStatFormatter.Format(p, RelicStatIds.Glitter, owned));
+        Assert.Equal("Cards enchanted: [blue]2[/blue]", RelicStatFormatter.Format(p, RelicStatIds.WingCharm, owned));
+        Assert.Equal(
+            "Debuffs doubled: [blue]6[/blue]\nPer combat: [blue]1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.UnsettlingLamp, owned));
     }
 }

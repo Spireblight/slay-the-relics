@@ -19,8 +19,8 @@ States:
 
 | Status | Count | Share |
 | --- | ---: | ---: |
-| ✅ implemented | 200 | 63.5% |
-| ⬜ not implemented | 35 | 11.1% |
+| ✅ implemented | 209 | 66.3% |
+| ⬜ not implemented | 26 | 8.3% |
 | 🚫 rejected | 80 | 25.4% |
 | **Total** | **315** | **100.0%** |
 
@@ -31,10 +31,10 @@ States:
 | Starter | 7 | 1 | 4 | 12 |
 | Common | 18 | 1 | 12 | 31 |
 | Uncommon | 33 | 0 | 9 | 42 |
-| Rare | 43 | 4 | 6 | 53 |
-| Shop | 18 | 8 | 5 | 31 |
-| Event | 26 | 3 | 14 | 43 |
-| Ancient | 55 | 18 | 29 | 102 |
+| Rare | 45 | 2 | 6 | 53 |
+| Shop | 20 | 6 | 5 | 31 |
+| Event | 29 | 0 | 14 | 43 |
+| Ancient | 57 | 16 | 29 | 102 |
 | None | 0 | 0 | 1 | 1 |
 
 ## All Relics
@@ -61,7 +61,7 @@ States:
 | Big Hat | `BIG_HAT` | Rare | Necrobinder | 🚫 rejected | — | Static combat-start Ethereal cards |
 | Big Mushroom | `BIG_MUSHROOM` | Event | Event | 🚫 rejected | — | Flat Max HP on pickup and static turn-1 draw penalty |
 | Biiig Hug | `BIIIG_HUG` | Ancient | Event | ✅ implemented | [BiiigHugStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BiiigHugStat.cs) |  |
-| Bing Bong | `BING_BONG` | Event | Event | ⬜ not implemented | — |  |
+| Bing Bong | `BING_BONG` | Event | Event | ✅ implemented | [BingBongStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BingBongStat.cs) |  |
 | Bizarre Lamp | `BIZARRE_LAMP` | Shop | Fool | 🚫 rejected | — | Static combat-start Joy and Sadness |
 | Black Blood | `BLACK_BLOOD` | Starter | Event | ✅ implemented | [BlackBloodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BlackBloodStat.cs) |  |
 | Black Star | `BLACK_STAR` | Ancient | Event | ✅ implemented | [BlackStarStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BlackStarStat.cs) |  |
@@ -82,7 +82,7 @@ States:
 | Brimstone | `BRIMSTONE` | Shop | Ironclad | ✅ implemented | [BrimstoneStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BrimstoneStat.cs) |  |
 | Bronze Scales | `BRONZE_SCALES` | Common | Shared | ✅ implemented | [BronzeScalesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BronzeScalesStat.cs) |  |
 | Burning Blood | `BURNING_BLOOD` | Starter | Ironclad | ✅ implemented | [BurningBloodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BurningBloodStat.cs) |  |
-| Burning Sticks | `BURNING_STICKS` | Shop | Shared | ⬜ not implemented | — |  |
+| Burning Sticks | `BURNING_STICKS` | Shop | Shared | ✅ implemented | [BurningSticksStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BurningSticksStat.cs) |  |
 | Byrdine | `BYRDINE` | Event | Event | 🚫 rejected | — | Fixed transform and pet on pickup |
 | Byrdpip | `BYRDPIP` | Event | Event | 🚫 rejected | — | Fixed card and pet on pickup |
 | Calling Bell | `CALLING_BELL` | Ancient | Event | ⬜ not implemented | — |  |
@@ -131,7 +131,7 @@ States:
 | Fishing Rod | `FISHING_ROD` | Ancient | Event | ✅ implemented | [FishingRodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FishingRodStat.cs) |  |
 | Forgotten Soul | `FORGOTTEN_SOUL` | Event | Event | ✅ implemented | [ForgottenSoulStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ForgottenSoulStat.cs) |  |
 | Fragrant Mushroom | `FRAGRANT_MUSHROOM` | Event | Event | ✅ implemented | [FragrantMushroomStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FragrantMushroomStat.cs) |  |
-| Fresnel Lens | `FRESNEL_LENS` | Event | Shared | ⬜ not implemented | — |  |
+| Fresnel Lens | `FRESNEL_LENS` | Event | Shared | ✅ implemented | [FresnelLensStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FresnelLensStat.cs) |  |
 | Frozen Egg | `FROZEN_EGG` | Rare | Shared | ✅ implemented | [FrozenEggStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FrozenEggStat.cs) |  |
 | Funerary Mask | `FUNERARY_MASK` | Uncommon | Necrobinder | 🚫 rejected | — | Static combat-start Souls |
 | Fur Coat | `FUR_COAT` | Ancient | Event | ⬜ not implemented | — |  |
@@ -141,7 +141,7 @@ States:
 | Ghost Seed | `GHOST_SEED` | Shop | Shared | ⬜ not implemented | — |  |
 | Girya | `GIRYA` | Rare | Shared | ✅ implemented | [GiryaStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/GiryaStat.cs) |  |
 | Glass Eye | `GLASS_EYE` | Ancient | Event | ⬜ not implemented | — |  |
-| Glitter | `GLITTER` | Ancient | Event | ⬜ not implemented | — |  |
+| Glitter | `GLITTER` | Ancient | Event | ✅ implemented | [GlitterStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/GlitterStat.cs) |  |
 | Gnarled Hammer | `GNARLED_HAMMER` | Shop | Shared | ✅ implemented | [GnarledHammerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/GnarledHammerStat.cs) |  |
 | Gold-Plated Cables | `GOLD_PLATED_CABLES` | Uncommon | Defect | ✅ implemented | [GoldPlatedCablesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/GoldPlatedCablesStat.cs) |  |
 | Golden Compass | `GOLDEN_COMPASS` | Ancient | Event | 🚫 rejected | — | Replaces Act 2 map layout |
@@ -153,7 +153,7 @@ States:
 | Happy Flower??? | `FAKE_HAPPY_FLOWER` | Event | Event | ✅ implemented | [FakeHappyFlowerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FakeHappyFlowerStat.cs) |  |
 | Hefty Tablet | `HEFTY_TABLET` | Ancient | Event | ✅ implemented | [HeftyTabletStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/HeftyTabletStat.cs) |  |
 | Helical Dart | `HELICAL_DART` | Rare | Silent | ✅ implemented | [HelicalDartStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/HelicalDartStat.cs) |  |
-| History Course | `HISTORY_COURSE` | Event | Event | ⬜ not implemented | — |  |
+| History Course | `HISTORY_COURSE` | Event | Event | ✅ implemented | [HistoryCourseStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/HistoryCourseStat.cs) |  |
 | Horn Cleat | `HORN_CLEAT` | Uncommon | Shared | 🚫 rejected | — | Static turn-2 Block |
 | Ice Cream | `ICE_CREAM` | Rare | Shared | ✅ implemented | [IceCreamStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/IceCreamStat.cs) |  |
 | Infused Core | `INFUSED_CORE` | Starter | Event | ⬜ not implemented | — |  |
@@ -202,7 +202,7 @@ States:
 | Molten Egg | `MOLTEN_EGG` | Rare | Shared | ✅ implemented | [MoltenEggStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MoltenEggStat.cs) |  |
 | Mr. Struggles | `MR_STRUGGLES` | Event | Event | ✅ implemented | [MrStrugglesStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MrStrugglesStat.cs) |  |
 | Mummified Hand | `MUMMIFIED_HAND` | Rare | Shared | ✅ implemented | [MummifiedHandStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MummifiedHandStat.cs) |  |
-| Music Box | `MUSIC_BOX` | Ancient | Event | ⬜ not implemented | — |  |
+| Music Box | `MUSIC_BOX` | Ancient | Event | ✅ implemented | [MusicBoxStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MusicBoxStat.cs) |  |
 | Mystic Lighter | `MYSTIC_LIGHTER` | Shop | Shared | ✅ implemented | [MysticLighterStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/MysticLighterStat.cs) |  |
 | Neow's Bones | `NEOWS_BONES` | Ancient | Event | ⬜ not implemented | — |  |
 | Neow's Sacrifice | `NEOWS_SACRIFICE` | Ancient | Event | 🚫 rejected | — | Fixed potion and Curse on pickup |
@@ -250,7 +250,7 @@ States:
 | Pollinous Core | `POLLINOUS_CORE` | Event | Event | ✅ implemented | [PollinousCoreStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PollinousCoreStat.cs) |  |
 | Pomander | `POMANDER` | Ancient | Event | ✅ implemented | [PomanderStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PomanderStat.cs) |  |
 | Potion Belt | `POTION_BELT` | Common | Shared | 🚫 rejected | — | Flat potion slots on pickup |
-| Power Cell | `POWER_CELL` | Rare | Defect | ⬜ not implemented | — |  |
+| Power Cell | `POWER_CELL` | Rare | Defect | ✅ implemented | [PowerCellStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PowerCellStat.cs) |  |
 | Prayer Wheel | `PRAYER_WHEEL` | Rare | Shared | ✅ implemented | [PrayerWheelStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PrayerWheelStat.cs) |  |
 | Precarious Shears | `PRECARIOUS_SHEARS` | Ancient | Event | ✅ implemented | [PrecariousShearsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PrecariousShearsStat.cs) |  |
 | Precise Scissors | `PRECISE_SCISSORS` | Ancient | Event | ✅ implemented | [PreciseScissorsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PreciseScissorsStat.cs) |  |
@@ -334,7 +334,7 @@ States:
 | Twisted Funnel | `TWISTED_FUNNEL` | Uncommon | Silent | 🚫 rejected | — | Static combat-start Poison |
 | Unceasing Top | `UNCEASING_TOP` | Rare | Shared | ✅ implemented | [UnceasingTopStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/UnceasingTopStat.cs) |  |
 | Undying Sigil | `UNDYING_SIGIL` | Shop | Necrobinder | ✅ implemented | [UndyingSigilStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/UndyingSigilStat.cs) |  |
-| Unsettling Lamp | `UNSETTLING_LAMP` | Rare | Shared | ⬜ not implemented | — |  |
+| Unsettling Lamp | `UNSETTLING_LAMP` | Rare | Shared | ✅ implemented | [UnsettlingLampStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/UnsettlingLampStat.cs) |  |
 | Vajra | `VAJRA` | Common | Shared | 🚫 rejected | — | Static combat-start Strength |
 | Vambrace | `VAMBRACE` | Uncommon | Shared | ✅ implemented | [VambraceStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/VambraceStat.cs) |  |
 | Velvet Choker | `VELVET_CHOKER` | Ancient | Event | 🚫 rejected | — | Flat +1 Energy per turn and 6-card turn limit |
@@ -350,7 +350,7 @@ States:
 | White Beast Statue | `WHITE_BEAST_STATUE` | Rare | Shared | ✅ implemented | [WhiteBeastStatueStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WhiteBeastStatueStat.cs) |  |
 | White Star | `WHITE_STAR` | Rare | Shared | ✅ implemented | [WhiteStarStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WhiteStarStat.cs) |  |
 | Whittling Knife | `WHITTLING_KNIFE` | Uncommon | Fool | ✅ implemented | [WhittlingKnifeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WhittlingKnifeStat.cs) |  |
-| Wing Charm | `WING_CHARM` | Shop | Shared | ⬜ not implemented | — |  |
+| Wing Charm | `WING_CHARM` | Shop | Shared | ✅ implemented | [WingCharmStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WingCharmStat.cs) |  |
 | Winged Boots | `WINGED_BOOTS` | Ancient | Event | ✅ implemented | [WingedBootsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/WingedBootsStat.cs) |  |
 | Wongo Customer Appreciation Badge | `WONGO_CUSTOMER_APPRECIATION_BADGE` | Event | Event | 🚫 rejected | — | No gameplay effect |
 | Wongo's Mystery Ticket | `WONGOS_MYSTERY_TICKET` | Event | Event | 🚫 rejected | — | Fixed relic reward after 5 combats |

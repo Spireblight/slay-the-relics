@@ -911,18 +911,31 @@ internal static class EngineObservers
     [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeCardPlayed), new[] { typeof(ICombatState), typeof(CardPlay) })]
     private static class HookBeforeCardPlayedObserver
     {
+        [HarmonyPrefix]
+        private static void Prefix(CardPlay cardPlay, out AbstractModel? __state) =>
+            __state = RelicStatsManager.IsTrackingActive && cardPlay.IsAutoPlay && cardPlay.PlayIndex == 0
+                ? ActiveModelStack.ResolveActiveModel(null)
+                : null;
+
         [HarmonyPostfix]
-        private static void Postfix(CardPlay cardPlay, ref Task __result)
+        private static void Postfix(CardPlay cardPlay, AbstractModel? __state, ref Task __result)
         {
             if (!RelicStatsManager.IsTrackingActive)
                 return;
 
             var player = cardPlay.Card.Owner;
+            var autoPlaySource = __state;
             __result = AsyncTaskTracker.WrapTask(__result, () =>
             {
                 if (!RelicStatsManager.IsTrackingActive) return;
                 RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
                     tracker.OnBeforeCardPlayed(player, relic, cardPlay, RelicStatsManager.ActiveRunStore));
+
+                if (autoPlaySource != null)
+                {
+                    RelicTrackerRegistry.DispatchForModel(autoPlaySource, (tracker, owner, model) =>
+                        tracker.OnCardAutoPlayed(owner, model, cardPlay, RelicStatsManager.ActiveRunStore));
+                }
             });
         }
     }
@@ -1491,31 +1504,63 @@ internal static class EngineObservers
         private static void Prefix(
             ref IEnumerable<CardModel> cards,
             CardPile newPile,
-            out (List<CardModel> InputCards, AbstractModel? Source)? __state)
+            AbstractModel? clonedBy,
+            out (PileType TargetPile, List<CardModel>? InputCards, AbstractModel? Source)? __state)
         {
-            if (!RelicStatsManager.IsTrackingActive || newPile.Type != PileType.Deck)
+            if (!RelicStatsManager.IsTrackingActive)
             {
                 __state = null;
                 return;
             }
 
-            var list = cards.ToList();
-            cards = list;
-            __state = (list, ActiveModelStack.ResolveActiveModel(null));
+            if (newPile.Type == PileType.Deck)
+            {
+                var list = cards.ToList();
+                cards = list;
+                var source = clonedBy ?? ActiveModelStack.ResolveActiveModel(null);
+                __state = (PileType.Deck, list, source);
+                return;
+            }
+
+            if (newPile.Type == PileType.Hand)
+            {
+                var source = ActiveModelStack.ResolveActiveModel(null);
+                __state = source != null ? (PileType.Hand, null, source) : null;
+                return;
+            }
+
+            __state = null;
         }
 
         [HarmonyPostfix]
         private static void Postfix(
-            (List<CardModel> InputCards, AbstractModel? Source)? __state,
+            (PileType TargetPile, List<CardModel>? InputCards, AbstractModel? Source)? __state,
             ref Task<IReadOnlyList<CardPileAddResult>> __result)
         {
             if (__state == null)
                 return;
 
-            var (inputCards, source) = __state.Value;
+            var (targetPile, inputCards, source) = __state.Value;
             __result = AsyncTaskTracker.WrapTask(__result, results =>
             {
                 if (!RelicStatsManager.IsTrackingActive)
+                    return;
+
+                if (targetPile == PileType.Hand)
+                {
+                    if (source == null)
+                        return;
+
+                    var movedToHand = results.Where(r => r.success && r.cardAdded != null).Select(r => r.cardAdded!).ToList();
+                    if (movedToHand.Count > 0)
+                    {
+                        RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+                            tracker.OnCardsAddedToHand(owner, model, movedToHand, RelicStatsManager.ActiveRunStore));
+                    }
+                    return;
+                }
+
+                if (inputCards == null)
                     return;
 
                 List<CardModel>? addedCards = null;
@@ -1656,6 +1701,31 @@ internal static class EngineObservers
                 RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
                     tracker.OnCombatCardsGenerated(owner, model, added, RelicStatsManager.ActiveRunStore));
             });
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterModifyingPowerAmountGiven), new[]
+    {
+        typeof(ICombatState),
+        typeof(IEnumerable<AbstractModel>),
+        typeof(PowerModel),
+    })]
+    private static class HookAfterModifyingPowerAmountGivenObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(IEnumerable<AbstractModel>? modifiers, PowerModel modifiedPower)
+        {
+            if (!RelicStatsManager.IsTrackingActive || modifiers == null)
+                return;
+
+            foreach (var relic in modifiers.OfType<RelicModel>())
+            {
+                var owner = RelicStatsManager.TryGetRelicOwner(relic);
+                if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+                {
+                    tracker.OnModifiedPowerAmountGiven(owner, relic, modifiedPower, RelicStatsManager.ActiveRunStore);
+                }
+            }
         }
     }
 }

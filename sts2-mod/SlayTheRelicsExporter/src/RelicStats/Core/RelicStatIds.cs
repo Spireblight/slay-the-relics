@@ -253,6 +253,17 @@ public static class RelicStatIds
     public const string ScrollBoxes = "SCROLL_BOXES";
     public const string SeaGlass = "SEA_GLASS";
 
+    // Group 8 tracked relics
+    public const string BingBong = "BING_BONG";
+    public const string BurningSticks = "BURNING_STICKS";
+    public const string MusicBox = "MUSIC_BOX";
+    public const string HistoryCourse = "HISTORY_COURSE";
+    public const string PowerCell = "POWER_CELL";
+    public const string FresnelLens = "FRESNEL_LENS";
+    public const string Glitter = "GLITTER";
+    public const string WingCharm = "WING_CHARM";
+    public const string UnsettlingLamp = "UNSETTLING_LAMP";
+
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
         {
@@ -489,6 +500,17 @@ public static class RelicStatIds
             [MassiveScroll] = new(MassiveScroll, RelicStatKind.CardList, "Cards obtained: "),
             [ScrollBoxes] = new(ScrollBoxes, RelicStatKind.CardList, "Cards obtained: "),
             [SeaGlass] = new(SeaGlass, RelicStatKind.CardList, "Cards obtained: "),
+
+            // Group 8
+            [BingBong] = new(BingBong, RelicStatKind.SingleInt, "Cards copied: "),
+            [BurningSticks] = new(BurningSticks, RelicStatKind.SingleInt, "Skills generated: "),
+            [MusicBox] = new(MusicBox, RelicStatKind.CombatExtendedInt, "Attacks generated: "),
+            [HistoryCourse] = new(HistoryCourse, RelicStatKind.CombatExtendedInt, "Attacks replayed: "),
+            [PowerCell] = new(PowerCell, RelicStatKind.CombatOnlyInt, "Cards fetched: "),
+            [FresnelLens] = new(FresnelLens, RelicStatKind.SingleInt, "Cards enchanted: "),
+            [Glitter] = new(Glitter, RelicStatKind.SingleInt, "Cards enchanted: "),
+            [WingCharm] = new(WingCharm, RelicStatKind.SingleInt, "Cards enchanted: "),
+            [UnsettlingLamp] = new(UnsettlingLamp, RelicStatKind.CombatOnlyInt, "Debuffs doubled: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;

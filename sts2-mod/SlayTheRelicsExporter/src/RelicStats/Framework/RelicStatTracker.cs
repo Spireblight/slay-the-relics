@@ -81,7 +81,9 @@ internal abstract class RelicStatTracker
     public virtual void OnCardEnchanted(Player owner, AbstractModel sourceModel, string cardTitle, RunRelicStatsStore store) { }
     public virtual void OnCardsRemovedFromDeck(Player owner, AbstractModel sourceModel, IReadOnlyList<string> cardTitles, RunRelicStatsStore store) { }
     public virtual void OnCardsAddedToDeck(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store) { }
+    public virtual void OnCardsAddedToHand(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store) { }
     public virtual void OnCombatCardsGenerated(Player owner, AbstractModel sourceModel, IReadOnlyList<CardModel> cards, RunRelicStatsStore store) { }
+    public virtual void OnCardAutoPlayed(Player owner, AbstractModel sourceModel, CardPlay cardPlay, RunRelicStatsStore store) { }
     public virtual void OnPotionProcured(Player owner, AbstractModel sourceModel, PotionModel potion, RunRelicStatsStore store) { }
     public virtual void OnCardExhausted(Player owner, AbstractModel sourceModel, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnStarsGained(Player owner, AbstractModel sourceModel, int starsGained, RunRelicStatsStore store) { }
@@ -96,6 +98,7 @@ internal abstract class RelicStatTracker
     public virtual void OnDrawPrevented(Player owner, RelicModel relic, int cardsBlocked, RunRelicStatsStore store) { }
     public virtual void OnModifiedCardPlayCount(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store) { }
     public virtual void OnModifiedCardAddedToDeck(Player owner, RelicModel relic, CardModel card, RunRelicStatsStore store) { }
+    public virtual void OnModifiedPowerAmountGiven(Player owner, RelicModel relic, PowerModel power, RunRelicStatsStore store) { }
     public virtual void OnModifiedRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedRestSiteHealRewards(Player owner, RelicModel relic, RunRelicStatsStore store) { }
     public virtual void OnModifiedOrbPassiveTriggerCount(Player owner, RelicModel relic, OrbModel orb, RunRelicStatsStore store) { }
