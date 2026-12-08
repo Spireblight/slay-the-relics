@@ -164,6 +164,34 @@ internal abstract class PowerRelicStat<TRelic> : RelicStatTracker<TRelic> where 
     }
 }
 
+internal abstract class StarsRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.CombatExtendedInt;
+    public override string Label => "Stars gained: ";
+
+    public override void OnStarsGained(Player owner, AbstractModel sourceModel, int starsGained, RunRelicStatsStore store)
+    {
+        if (starsGained > 0)
+        {
+            store.IncrementAmount(owner.NetId, StorageKey, starsGained);
+        }
+    }
+}
+
+internal abstract class OstySummonRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
+{
+    public override RelicStatKind Kind => RelicStatKind.CombatExtendedInt;
+    public override string Label => "Osty HP summoned: ";
+
+    public override void OnOstySummoned(Player owner, AbstractModel sourceModel, int hpSummoned, RunRelicStatsStore store)
+    {
+        if (hpSummoned > 0)
+        {
+            store.IncrementAmount(owner.NetId, StorageKey, hpSummoned);
+        }
+    }
+}
+
 internal abstract class OrbRelicStat<TRelic> : RelicStatTracker<TRelic> where TRelic : RelicModel
 {
     public override RelicStatKind Kind => RelicStatKind.Orbs;

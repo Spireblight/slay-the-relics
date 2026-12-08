@@ -45,7 +45,9 @@ public static class HandDrawAttributor
                 key == RelicStatIds.PaelsBlood ||
                 key == RelicStatIds.Pendulum ||
                 key == RelicStatIds.PollinousCore ||
-                key == RelicStatIds.Pocketwatch)
+                key == RelicStatIds.Pocketwatch ||
+                key == RelicStatIds.BoomingConch ||
+                key == RelicStatIds.Fiddle)
             {
                 result[key] = result.GetValueOrDefault(key) + granted;
             }
@@ -55,5 +57,21 @@ public static class HandDrawAttributor
         }
 
         return result;
+    }
+
+    public static int ComputeBlockedDrawCount(
+        decimal requestedCount,
+        int handCount,
+        int maxHandSize,
+        int drawPileCount,
+        int discardPileCount)
+    {
+        int requested = requestedCount > 0m ? (int)Math.Ceiling(requestedCount) : 0;
+        if (requested <= 0)
+            return 0;
+
+        int handSpace = Math.Max(0, maxHandSize - handCount);
+        int availableCards = Math.Max(0, drawPileCount) + Math.Max(0, discardPileCount);
+        return Math.Min(requested, Math.Min(handSpace, availableCards));
     }
 }

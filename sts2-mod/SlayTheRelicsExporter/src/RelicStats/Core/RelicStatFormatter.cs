@@ -60,6 +60,7 @@ public static class RelicStatFormatter
             RelicStatKind.CombatOnlyInt => FormatCombatOnly(def.Label, record.Amount, totalCombats),
             RelicStatKind.PaelsEye => FormatPaelsEye(record.Amount, record.SecondaryAmount),
             RelicStatKind.VitruvianMinion => FormatVitruvianMinion(record.Amount, record.SecondaryAmount, totalCombats, totalTurns),
+            RelicStatKind.BoomingConch => FormatBoomingConch(record.Amount, record.SecondaryAmount, totalCombats),
             _ => "",
         };
     }
@@ -96,6 +97,15 @@ public static class RelicStatFormatter
                $"Total: {Blue(damageAdded)}/{Blue(blockGained)}\n" +
                $"Per turn: {BlueDecimal(dmgPerTurn)}/{BlueDecimal(blkPerTurn)}\n" +
                $"Per combat: {BlueDecimal(dmgPerCombat)}/{BlueDecimal(blkPerCombat)}";
+    }
+
+    private static string FormatBoomingConch(int cardsDrawn, int energyGained, int totalCombats)
+    {
+        double cardsPerCombat = (double)cardsDrawn / totalCombats;
+        double energyPerCombat = (double)energyGained / totalCombats;
+        return $"Cards drawn/Energy gained:\n" +
+               $"Total: {Blue(cardsDrawn)}/{Blue(energyGained)}\n" +
+               $"Per combat: {BlueDecimal(cardsPerCombat)}/{BlueDecimal(energyPerCombat)}";
     }
 
     private static string FormatGremlinHorn(int cardsDrawn, int energyGained, int totalCombats)

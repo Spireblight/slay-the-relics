@@ -11,9 +11,9 @@ namespace SlayTheRelicsExporter.Tests;
 public class RelicStatsTests
 {
     [Fact]
-    public void RelicStatIds_TracksExactly155Relics_AndRejectsStaticAndSts1OnlyRelics()
+    public void RelicStatIds_TracksExactly163Relics_AndRejectsStaticAndSts1OnlyRelics()
     {
-        Assert.Equal(155, RelicStatIds.AllTrackedEntries.Count);
+        Assert.Equal(163, RelicStatIds.AllTrackedEntries.Count);
 
         // Existing and newly added tracked relics
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.BurningBlood));
@@ -66,6 +66,14 @@ public class RelicStatsTests
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.VitruvianMinion));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaperKrane));
         Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaperPhrog));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BoomingConch));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.Fiddle));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.SturdyClamp));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.LunarPastry));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.BoundPhylactery));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PhylacteryUnbound));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PaelsFlesh));
+        Assert.True(RelicStatIds.IsTracked(RelicStatIds.PumpkinCandle));
 
         // Rejected static stat relics and STS1-only relics skipped
         Assert.False(RelicStatIds.IsTracked("ANCHOR"));
@@ -845,5 +853,126 @@ public class RelicStatsTests
         Assert.Equal(
             "Damage added: [blue]30[/blue]\nPer turn: [blue]2.5[/blue]\nPer combat: [blue]7.5[/blue]",
             RelicStatFormatter.Format(p, RelicStatIds.PaperPhrog, owned));
+    }
+
+    [Fact]
+    public void HandDrawAttributor_AttributesGroup4RelicsAndComputesBlockedDraws()
+    {
+        var modifiers = new List<(string Key, int Delta)>
+        {
+            (RelicStatIds.BoomingConch, 2),
+            (RelicStatIds.Fiddle, 2),
+        };
+
+        var attributed = HandDrawAttributor.AttributeExtraDraw(5, modifiers, actualDrawn: 8);
+        Assert.Equal(2, attributed[RelicStatIds.BoomingConch]);
+        Assert.Equal(1, attributed[RelicStatIds.Fiddle]);
+
+        Assert.Equal(3, HandDrawAttributor.ComputeBlockedDrawCount(3m, handCount: 4, maxHandSize: 10, drawPileCount: 5, discardPileCount: 5));
+        Assert.Equal(2, HandDrawAttributor.ComputeBlockedDrawCount(1.5m, handCount: 5, maxHandSize: 10, drawPileCount: 2, discardPileCount: 1));
+        Assert.Equal(2, HandDrawAttributor.ComputeBlockedDrawCount(5m, handCount: 8, maxHandSize: 10, drawPileCount: 4, discardPileCount: 4));
+        Assert.Equal(3, HandDrawAttributor.ComputeBlockedDrawCount(5m, handCount: 2, maxHandSize: 10, drawPileCount: 1, discardPileCount: 2));
+        Assert.Equal(0, HandDrawAttributor.ComputeBlockedDrawCount(2m, handCount: 10, maxHandSize: 10, drawPileCount: 5, discardPileCount: 0));
+        Assert.Equal(0, HandDrawAttributor.ComputeBlockedDrawCount(0m, handCount: 4, maxHandSize: 10, drawPileCount: 5, discardPileCount: 0));
+        Assert.Equal(0, HandDrawAttributor.ComputeBlockedDrawCount(-1m, handCount: 4, maxHandSize: 10, drawPileCount: 5, discardPileCount: 0));
+    }
+
+    [Fact]
+    public void BoundPhylacteryAndPhylacteryUnbound_ShareCumulativeSummonStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BoundPhylactery);
+        store.IncrementAmount(1UL, RelicStatIds.BoundPhylactery, 7);
+
+        p.BattleCount = 2;
+        p.TurnCount = 6;
+        store.RecordRelicObtained(1UL, RelicStatIds.PhylacteryUnbound);
+        store.IncrementAmount(1UL, RelicStatIds.PhylacteryUnbound, 13);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string> { RelicStatIds.PhylacteryUnbound };
+        Assert.Equal(
+            "Osty HP summoned: [blue]20[/blue]\nPer turn: [blue]1.667[/blue]\nPer combat: [blue]5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.PhylacteryUnbound, owned));
+    }
+
+    [Fact]
+    public void Formatter_Group4TrackedRelics_FormatExpectedStats()
+    {
+        var store = new RunRelicStatsStore();
+        var p = store.GetOrCreatePlayer(1UL);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BoomingConch);
+        store.IncrementAmount(1UL, RelicStatIds.BoomingConch, 4);
+        store.IncrementSecondaryAmount(1UL, RelicStatIds.BoomingConch, 2);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.Fiddle);
+        store.IncrementAmount(1UL, RelicStatIds.Fiddle, 10);
+        store.IncrementAmount(1UL, RelicStatIds.Fiddle, -3);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.SturdyClamp);
+        store.IncrementAmount(1UL, RelicStatIds.SturdyClamp, 26);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.LunarPastry);
+        store.IncrementAmount(1UL, RelicStatIds.LunarPastry, 9);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.BoundPhylactery);
+        store.IncrementAmount(1UL, RelicStatIds.BoundPhylactery, 16);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PaelsFlesh);
+        store.IncrementAmount(1UL, RelicStatIds.PaelsFlesh, 5);
+
+        store.RecordRelicObtained(1UL, RelicStatIds.PumpkinCandle);
+        store.IncrementAmount(1UL, RelicStatIds.PumpkinCandle, 12);
+
+        p.BattleCount = 4;
+        p.TurnCount = 12;
+
+        var owned = new HashSet<string>
+        {
+            RelicStatIds.BoomingConch,
+            RelicStatIds.Fiddle,
+            RelicStatIds.SturdyClamp,
+            RelicStatIds.LunarPastry,
+            RelicStatIds.BoundPhylactery,
+            RelicStatIds.PaelsFlesh,
+            RelicStatIds.PumpkinCandle,
+        };
+
+        Assert.Equal(
+            "Cards drawn/Energy gained:\nTotal: [blue]4[/blue]/[blue]2[/blue]\nPer combat: [blue]1[/blue]/[blue]0.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.BoomingConch, owned));
+        Assert.Equal(
+            "Cards drawn: [blue]7[/blue]\nPer turn: [blue]0.583[/blue]\nPer combat: [blue]1.75[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Fiddle, owned));
+        Assert.Equal(
+            "Block retained: [blue]26[/blue]\nPer turn: [blue]2.167[/blue]\nPer combat: [blue]6.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.SturdyClamp, owned));
+        Assert.Equal(
+            "Stars gained: [blue]9[/blue]\nPer turn: [blue]0.75[/blue]\nPer combat: [blue]2.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.LunarPastry, owned));
+        Assert.Equal(
+            "Osty HP summoned: [blue]16[/blue]\nPer turn: [blue]1.333[/blue]\nPer combat: [blue]4[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.BoundPhylactery, owned));
+        Assert.Equal(
+            "Energy gained: [blue]5[/blue]\nPer turn: [blue]0.417[/blue]\nPer combat: [blue]1.25[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.PaelsFlesh, owned));
+        Assert.Equal(
+            "Energy gained: [blue]12[/blue]\nPer turn: [blue]1[/blue]\nPer combat: [blue]3[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.PumpkinCandle, owned));
+
+        // Fiddle can go negative when more mid-turn draws are blocked than extra hand draws gained.
+        store.IncrementAmount(1UL, RelicStatIds.Fiddle, -13);
+        Assert.Equal(
+            "Cards drawn: [blue]-6[/blue]\nPer turn: [blue]-0.5[/blue]\nPer combat: [blue]-1.5[/blue]",
+            RelicStatFormatter.Format(p, RelicStatIds.Fiddle, owned));
+
+        using var doc = JsonDocument.Parse(store.ToJsonObject().ToJsonString());
+        var restored = RunRelicStatsStore.FromJsonElement(doc.RootElement);
+        Assert.Equal(-6, restored.GetOrCreatePlayer(1UL).Relics[RelicStatIds.Fiddle].Amount);
     }
 }

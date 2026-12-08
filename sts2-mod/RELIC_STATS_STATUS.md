@@ -19,8 +19,8 @@ States:
 
 | Status | Count | Share |
 | --- | ---: | ---: |
-| ✅ implemented | 155 | 49.2% |
-| ⬜ not implemented | 80 | 25.4% |
+| ✅ implemented | 163 | 51.7% |
+| ⬜ not implemented | 72 | 22.9% |
 | 🚫 rejected | 80 | 25.4% |
 | **Total** | **315** | **100.0%** |
 
@@ -28,13 +28,13 @@ States:
 
 | Rarity | Implemented | Not implemented | Rejected | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Starter | 5 | 3 | 4 | 12 |
+| Starter | 7 | 1 | 4 | 12 |
 | Common | 18 | 1 | 12 | 31 |
 | Uncommon | 32 | 1 | 9 | 42 |
-| Rare | 35 | 12 | 6 | 53 |
+| Rare | 37 | 10 | 6 | 53 |
 | Shop | 12 | 14 | 5 | 31 |
 | Event | 24 | 5 | 14 | 43 |
-| Ancient | 29 | 44 | 29 | 102 |
+| Ancient | 33 | 40 | 29 | 102 |
 | None | 0 | 0 | 1 | 1 |
 
 ## All Relics
@@ -74,8 +74,8 @@ States:
 | Book of Five Rings | `BOOK_OF_FIVE_RINGS` | Common | Shared | ✅ implemented | [BookOfFiveRingsStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookOfFiveRingsStat.cs) |  |
 | Book Repair Knife | `BOOK_REPAIR_KNIFE` | Uncommon | Necrobinder | ✅ implemented | [BookRepairKnifeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BookRepairKnifeStat.cs) |  |
 | Bookmark | `BOOKMARK` | Rare | Necrobinder | ⬜ not implemented | — |  |
-| Booming Conch | `BOOMING_CONCH` | Ancient | Event | ⬜ not implemented | — |  |
-| Bound Phylactery | `BOUND_PHYLACTERY` | Starter | Necrobinder | ⬜ not implemented | — |  |
+| Booming Conch | `BOOMING_CONCH` | Ancient | Event | ✅ implemented | [BoomingConchStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BoomingConchStat.cs) |  |
+| Bound Phylactery | `BOUND_PHYLACTERY` | Starter | Necrobinder | ✅ implemented | [BoundPhylacteryStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BoundPhylacteryStat.cs) |  |
 | Bowler Hat | `BOWLER_HAT` | Uncommon | Shared | ✅ implemented | [BowlerHatStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/BowlerHatStat.cs) |  |
 | Bread | `BREAD` | Shop | Shared | ⬜ not implemented | — |  |
 | Brilliant Scarf | `BRILLIANT_SCARF` | Ancient | Event | ⬜ not implemented | — |  |
@@ -127,7 +127,7 @@ States:
 | Fencing Manual | `FENCING_MANUAL` | Common | Regent | 🚫 rejected | — | Static combat-start Forge |
 | Fertilizer | `FERTILIZER` | Rare | Fool | ✅ implemented | [FertilizerStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FertilizerStat.cs) |  |
 | Festive Popper | `FESTIVE_POPPER` | Common | Shared | ✅ implemented | [FestivePopperStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FestivePopperStat.cs) |  |
-| Fiddle | `FIDDLE` | Ancient | Event | ⬜ not implemented | — |  |
+| Fiddle | `FIDDLE` | Ancient | Event | ✅ implemented | [FiddleStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FiddleStat.cs) |  |
 | Fishing Rod | `FISHING_ROD` | Ancient | Event | ✅ implemented | [FishingRodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FishingRodStat.cs) |  |
 | Forgotten Soul | `FORGOTTEN_SOUL` | Event | Event | ✅ implemented | [ForgottenSoulStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/ForgottenSoulStat.cs) |  |
 | Fragrant Mushroom | `FRAGRANT_MUSHROOM` | Event | Event | ⬜ not implemented | — |  |
@@ -184,7 +184,7 @@ States:
 | Lost Coffer | `LOST_COFFER` | Ancient | Event | ⬜ not implemented | — |  |
 | Lost Wisp | `LOST_WISP` | Event | Event | ✅ implemented | [LostWispStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/LostWispStat.cs) |  |
 | Lucky Fysh | `LUCKY_FYSH` | Uncommon | Shared | ✅ implemented | [LuckyFyshStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/LuckyFyshStat.cs) |  |
-| Lunar Pastry | `LUNAR_PASTRY` | Rare | Regent | ⬜ not implemented | — |  |
+| Lunar Pastry | `LUNAR_PASTRY` | Rare | Regent | ✅ implemented | [LunarPastryStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/LunarPastryStat.cs) |  |
 | Mango | `MANGO` | Rare | Shared | 🚫 rejected | — | Flat Max HP on pickup |
 | Mango??? | `FAKE_MANGO` | Event | Event | 🚫 rejected | — | Flat Max HP on pickup |
 | Massive Scroll | `MASSIVE_SCROLL` | Ancient | Event | ⬜ not implemented | — |  |
@@ -225,7 +225,7 @@ States:
 | Pael's Blood | `PAELS_BLOOD` | Ancient | Event | ✅ implemented | [PaelsBloodStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PaelsBloodStat.cs) |  |
 | Pael's Claw | `PAELS_CLAW` | Ancient | Event | ⬜ not implemented | — |  |
 | Pael's Eye | `PAELS_EYE` | Ancient | Event | ✅ implemented | [PaelsEyeStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PaelsEyeStat.cs) |  |
-| Pael's Flesh | `PAELS_FLESH` | Ancient | Event | ⬜ not implemented | — |  |
+| Pael's Flesh | `PAELS_FLESH` | Ancient | Event | ✅ implemented | [PaelsFleshStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PaelsFleshStat.cs) |  |
 | Pael's Growth | `PAELS_GROWTH` | Ancient | Event | ⬜ not implemented | — |  |
 | Pael's Horn | `PAELS_HORN` | Ancient | Event | 🚫 rejected | — | Fixed cards on pickup |
 | Pael's Legion | `PAELS_LEGION` | Ancient | Event | ✅ implemented | [PaelsLegionStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PaelsLegionStat.cs) |  |
@@ -244,7 +244,7 @@ States:
 | Petrified Toad | `PETRIFIED_TOAD` | Uncommon | Shared | ✅ implemented | [PetrifiedToadStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PetrifiedToadStat.cs) |  |
 | Phial Holster | `PHIAL_HOLSTER` | Ancient | Event | 🚫 rejected | — | Fixed potion slots and random potions on pickup |
 | Philosopher's Stone | `PHILOSOPHERS_STONE` | Ancient | Event | 🚫 rejected | — | Flat +1 Energy per turn and static enemy Strength |
-| Phylactery Unbound | `PHYLACTERY_UNBOUND` | Starter | Event | ⬜ not implemented | — |  |
+| Phylactery Unbound | `PHYLACTERY_UNBOUND` | Starter | Event | ✅ implemented | [PhylacteryUnboundStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PhylacteryUnboundStat.cs) |  |
 | Planisphere | `PLANISPHERE` | Uncommon | Shared | ✅ implemented | [PlanisphereStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PlanisphereStat.cs) |  |
 | Pocketwatch | `POCKETWATCH` | Rare | Shared | ✅ implemented | [PocketwatchStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PocketwatchStat.cs) |  |
 | Pollinous Core | `POLLINOUS_CORE` | Event | Event | ✅ implemented | [PollinousCoreStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PollinousCoreStat.cs) |  |
@@ -256,7 +256,7 @@ States:
 | Precise Scissors | `PRECISE_SCISSORS` | Ancient | Event | ⬜ not implemented | — |  |
 | Preserved Fog | `PRESERVED_FOG` | Ancient | Event | ⬜ not implemented | — |  |
 | Prismatic Gem | `PRISMATIC_GEM` | Ancient | Event | 🚫 rejected | — | Flat +1 Energy per turn and cross-colour rewards |
-| Pumpkin Candle | `PUMPKIN_CANDLE` | Ancient | Event | ⬜ not implemented | — |  |
+| Pumpkin Candle | `PUMPKIN_CANDLE` | Ancient | Event | ✅ implemented | [PumpkinCandleStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/PumpkinCandleStat.cs) |  |
 | Punch Dagger | `PUNCH_DAGGER` | Shop | Shared | ⬜ not implemented | — |  |
 | Radiant Pearl | `RADIANT_PEARL` | Ancient | Event | 🚫 rejected | — | Static combat-start Luminesce |
 | Rainbow Ring | `RAINBOW_RING` | Rare | Shared | ✅ implemented | [RainbowRingStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/RainbowRingStat.cs) |  |
@@ -305,7 +305,7 @@ States:
 | Strawberry | `STRAWBERRY` | Common | Shared | 🚫 rejected | — | Flat Max HP on pickup |
 | Strike Dummy | `STRIKE_DUMMY` | Common | Shared | ✅ implemented | [StrikeDummyStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/StrikeDummyStat.cs) |  |
 | Strike Dummy??? | `FAKE_STRIKE_DUMMY` | Event | Event | ✅ implemented | [FakeStrikeDummyStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/FakeStrikeDummyStat.cs) |  |
-| Sturdy Clamp | `STURDY_CLAMP` | Rare | Shared | ⬜ not implemented | — |  |
+| Sturdy Clamp | `STURDY_CLAMP` | Rare | Shared | ✅ implemented | [SturdyClampStat.cs](SlayTheRelicsExporter/src/RelicStats/Relics/SturdyClampStat.cs) |  |
 | Sword of Jade | `SWORD_OF_JADE` | Event | Event | 🚫 rejected | — | Static combat-start Strength |
 | Sword of Stone | `SWORD_OF_STONE` | Event | Event | 🚫 rejected | — | Fixed counter until replacing into Sword of Jade |
 | Symbiotic Virus | `SYMBIOTIC_VIRUS` | Uncommon | Defect | 🚫 rejected | — | Static combat-start Dark |

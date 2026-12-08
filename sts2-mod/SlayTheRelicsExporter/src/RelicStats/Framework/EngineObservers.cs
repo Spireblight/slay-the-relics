@@ -338,37 +338,65 @@ internal static class EngineObservers
     })]
     private static class CardPileCmdDrawObserver
     {
+        [ThreadStatic]
+        private static Stack<(Player Player, decimal Count)>? _activeDrawRequests;
+
+        internal static bool TryPeekActiveDrawCount(Player player, out decimal count)
+        {
+            if (_activeDrawRequests != null && _activeDrawRequests.Count > 0)
+            {
+                var top = _activeDrawRequests.Peek();
+                if (top.Player == player)
+                {
+                    count = top.Count;
+                    return true;
+                }
+            }
+
+            count = 0m;
+            return false;
+        }
+
         [HarmonyPrefix]
         private static void Prefix(
             PlayerChoiceContext? choiceContext,
+            decimal count,
             Player player,
             bool fromHandDraw,
-            out (AbstractModel? Source, HandDrawTurnContext? TurnHandDraw) __state)
+            out (AbstractModel? Source, HandDrawTurnContext? TurnHandDraw, bool PushedDrawRequest) __state)
         {
             if (!RelicStatsManager.IsTrackingActive)
             {
-                __state = (null, null);
+                __state = (null, null, false);
                 return;
             }
+
+            _activeDrawRequests ??= new Stack<(Player Player, decimal Count)>();
+            _activeDrawRequests.Push((player, count));
 
             var source = ActiveModelStack.ResolveActiveModel(choiceContext);
             var turnHandDraw = fromHandDraw ? AsyncTaskTracker.ActiveHandDraw : null;
             if (turnHandDraw != null && turnHandDraw.PlayerId != player.NetId)
                 turnHandDraw = null;
 
-            __state = (source, turnHandDraw);
+            __state = (source, turnHandDraw, true);
         }
 
         [HarmonyPostfix]
         private static void Postfix(
             Player player,
-            (AbstractModel? Source, HandDrawTurnContext? TurnHandDraw) __state,
+            (AbstractModel? Source, HandDrawTurnContext? TurnHandDraw, bool PushedDrawRequest) __state,
             ref Task<IEnumerable<CardModel>> __result)
         {
+            if (__state.PushedDrawRequest && _activeDrawRequests != null && _activeDrawRequests.Count > 0)
+            {
+                _activeDrawRequests.Pop();
+            }
+
             if (__state.Source == null && __state.TurnHandDraw == null)
                 return;
 
-            var (source, turnHandDraw) = __state;
+            var (source, turnHandDraw, _) = __state;
             __result = AsyncTaskTracker.WrapTask(__result, drawnCards =>
             {
                 if (!RelicStatsManager.IsTrackingActive)
@@ -394,6 +422,48 @@ internal static class EngineObservers
                     }
                 }
             });
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.ShouldDraw), new[]
+    {
+        typeof(ICombatState),
+        typeof(Player),
+        typeof(bool),
+        typeof(AbstractModel),
+    }, new[]
+    {
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Normal,
+        ArgumentType.Out,
+    })]
+    private static class HookShouldDrawObserver
+    {
+        [HarmonyPostfix]
+        private static void Postfix(Player player, AbstractModel? modifier, bool __result)
+        {
+            if (__result || !RelicStatsManager.IsTrackingActive || modifier is not RelicModel relic)
+                return;
+
+            if (!CardPileCmdDrawObserver.TryPeekActiveDrawCount(player, out decimal requestedCount))
+                return;
+
+            int blocked = HandDrawAttributor.ComputeBlockedDrawCount(
+                requestedCount,
+                PileType.Hand.GetPile(player).Cards.Count,
+                CardPile.MaxCardsInHand,
+                PileType.Draw.GetPile(player).Cards.Count,
+                PileType.Discard.GetPile(player).Cards.Count);
+
+            if (blocked <= 0)
+                return;
+
+            var owner = RelicStatsManager.TryGetRelicOwner(relic);
+            if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+            {
+                tracker.OnDrawPrevented(owner, relic, blocked, RelicStatsManager.ActiveRunStore);
+            }
         }
     }
 
@@ -1172,6 +1242,84 @@ internal static class EngineObservers
                 {
                     tracker.OnDamageModifierDelta(owner, relic, delta, RelicStatsManager.ActiveRunStore);
                 }
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterStarsGained), new[] { typeof(ICombatState), typeof(int), typeof(Player) })]
+    private static class HookAfterStarsGainedObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(int amount, Player gainer)
+        {
+            if (!RelicStatsManager.IsTrackingActive || amount <= 0)
+                return;
+
+            var source = ActiveModelStack.ResolveActiveModel(null);
+            if (source == null)
+                return;
+
+            RelicTrackerRegistry.DispatchForModel(source, (tracker, owner, model) =>
+            {
+                if (owner == gainer)
+                {
+                    tracker.OnStarsGained(owner, model, amount, RelicStatsManager.ActiveRunStore);
+                }
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(OstyCmd), nameof(OstyCmd.Summon), new[] { typeof(PlayerChoiceContext), typeof(Player), typeof(decimal), typeof(AbstractModel) })]
+    private static class OstyCmdSummonObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(PlayerChoiceContext? choiceContext, AbstractModel? source, out AbstractModel? __state) =>
+            __state = RelicStatsManager.IsTrackingActive ? (source ?? ActiveModelStack.ResolveActiveModel(choiceContext)) : null;
+
+        [HarmonyPostfix]
+        private static void Postfix(AbstractModel? __state, ref Task<SummonResult> __result)
+        {
+            if (__state == null) return;
+            var modelSource = __state;
+            __result = AsyncTaskTracker.WrapTask(__result, result =>
+            {
+                if (!RelicStatsManager.IsTrackingActive) return;
+                int summoned = (int)result.Amount;
+                if (summoned <= 0) return;
+
+                RelicTrackerRegistry.DispatchForModel(modelSource, (tracker, owner, model) =>
+                    tracker.OnOstySummoned(owner, model, summoned, RelicStatsManager.ActiveRunStore));
+            });
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterEnergyReset), new[] { typeof(ICombatState), typeof(Player) })]
+    private static class HookAfterEnergyResetObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(Player player)
+        {
+            if (!RelicStatsManager.IsTrackingActive || player.PlayerCombatState == null)
+                return;
+
+            RelicTrackerRegistry.NotifyOwnedRelics(player, (tracker, relic) =>
+                tracker.OnTurnEnergyReset(player, relic, RelicStatsManager.ActiveRunStore));
+        }
+    }
+
+    [HarmonyPatch(typeof(Hook), nameof(Hook.AfterPreventingBlockClear), new[] { typeof(ICombatState), typeof(AbstractModel), typeof(Creature) })]
+    private static class HookAfterPreventingBlockClearObserver
+    {
+        [HarmonyPrefix]
+        private static void Prefix(AbstractModel? preventer, Creature creature)
+        {
+            if (!RelicStatsManager.IsTrackingActive || preventer is not RelicModel relic || creature.Block <= 0)
+                return;
+
+            var owner = RelicStatsManager.TryGetRelicOwner(relic);
+            if (owner != null && RelicTrackerRegistry.TryGetByRelicType(relic.GetType(), out var tracker) && tracker != null)
+            {
+                tracker.OnPreventedBlockClear(owner, relic, creature, creature.Block, RelicStatsManager.ActiveRunStore);
             }
         }
     }

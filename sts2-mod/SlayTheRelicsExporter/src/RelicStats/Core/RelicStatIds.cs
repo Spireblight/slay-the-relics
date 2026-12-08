@@ -21,6 +21,7 @@ public enum RelicStatKind
     CombatOnlyInt,
     PaelsEye,
     VitruvianMinion,
+    BoomingConch,
 }
 
 public sealed record RelicStatDefinition(
@@ -197,6 +198,16 @@ public static class RelicStatIds
     public const string VitruvianMinion = "VITRUVIAN_MINION";
     public const string PaperKrane = "PAPER_KRANE";
     public const string PaperPhrog = "PAPER_PHROG";
+
+    // Group 4 tracked relics
+    public const string BoomingConch = "BOOMING_CONCH";
+    public const string Fiddle = "FIDDLE";
+    public const string SturdyClamp = "STURDY_CLAMP";
+    public const string LunarPastry = "LUNAR_PASTRY";
+    public const string BoundPhylactery = "BOUND_PHYLACTERY";
+    public const string PhylacteryUnbound = "PHYLACTERY_UNBOUND";
+    public const string PaelsFlesh = "PAELS_FLESH";
+    public const string PumpkinCandle = "PUMPKIN_CANDLE";
 
     private static readonly Dictionary<string, RelicStatDefinition> Definitions =
         new(StringComparer.Ordinal)
@@ -381,6 +392,16 @@ public static class RelicStatIds
             [VitruvianMinion] = new(VitruvianMinion, RelicStatKind.VitruvianMinion, ""),
             [PaperKrane] = new(PaperKrane, RelicStatKind.CombatExtendedInt, "Damage prevented: "),
             [PaperPhrog] = new(PaperPhrog, RelicStatKind.CombatExtendedInt, "Damage added: "),
+
+            // Group 4
+            [BoomingConch] = new(BoomingConch, RelicStatKind.BoomingConch, ""),
+            [Fiddle] = new(Fiddle, RelicStatKind.CombatExtendedInt, "Cards drawn: "),
+            [SturdyClamp] = new(SturdyClamp, RelicStatKind.CombatExtendedInt, "Block retained: "),
+            [LunarPastry] = new(LunarPastry, RelicStatKind.CombatExtendedInt, "Stars gained: "),
+            [BoundPhylactery] = new(BoundPhylactery, RelicStatKind.CombatExtendedInt, "Osty HP summoned: "),
+            [PhylacteryUnbound] = new(PhylacteryUnbound, RelicStatKind.CombatExtendedInt, "Osty HP summoned: ", BoundPhylactery),
+            [PaelsFlesh] = new(PaelsFlesh, RelicStatKind.CombatExtendedInt, "Energy gained: "),
+            [PumpkinCandle] = new(PumpkinCandle, RelicStatKind.CombatExtendedInt, "Energy gained: "),
         };
 
     public static IReadOnlyCollection<string> AllTrackedEntries => Definitions.Keys;
