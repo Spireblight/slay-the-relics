@@ -18,7 +18,6 @@ using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.RunHistoryScreen;
-using MegaCrit.Sts2.Core.Platform;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Managers;
@@ -233,10 +232,7 @@ internal static class LifecyclePatches
         }
     }
 
-    [HarmonyPatch(
-        typeof(RunHistoryUtilities),
-        nameof(RunHistoryUtilities.CreateRunHistoryEntry),
-        new[] { typeof(SerializableRun), typeof(bool), typeof(bool), typeof(PlatformType) })]
+    [HarmonyPatch(typeof(RunHistoryUtilities), nameof(RunHistoryUtilities.CreateRunHistoryEntry))]
     private static class RunHistoryUtilitiesCreateEntryPatch
     {
         [HarmonyPrefix]
