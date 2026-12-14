@@ -1,41 +1,42 @@
 using System;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Reflection;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
 
 namespace SlayTheRelicsExporter;
 
 public class AuthServer
 {
-    private const int Port = 49000;
-    private const string RedirectUri = "http://localhost:49000";
-
-    private static readonly string ClientId = "ebkycs9lir8pbic2r0b7wa6bg6n7ua";
     private readonly Config _config;
+    private readonly Func<string, Task<bool>> _openLinkAsync;
 
-    public AuthServer(Config config)
+    public AuthServer(Config config, Func<string, Task<bool>>? openLinkAsync = null)
     {
         _config = config;
+        _openLinkAsync = openLinkAsync ?? OpenBrowserAsync;
     }
 
     public async Task<bool> Authenticate()
     {
-        var state = GenerateState();
+        var state = AuthUrlBuilder.GenerateState();
         string? code = null;
 
         var listener = new HttpListener();
-        listener.Prefixes.Add($"http://localhost:{Port}/");
+        listener.Prefixes.Add($"http://localhost:{AuthUrlBuilder.Port}/");
         listener.Start();
 
         try
         {
-            OpenBrowser($"http://localhost:{Port}");
+            var authUrl = AuthUrlBuilder.BuildAuthUrl(state);
+            var opened = await _openLinkAsync(authUrl);
+            if (!opened)
+            {
+                Log.Warn($"[SlayTheRelicsExporter] Could not open Twitch auth URL automatically. Please open manually: {authUrl}");
+            }
 
             while (code == null)
             {
@@ -137,36 +138,40 @@ public class AuthServer
         }
     }
 
-    private static string GenerateState()
-    {
-        var bytes = new byte[24];
-        RandomNumberGenerator.Fill(bytes);
-        return Convert.ToBase64String(bytes).Replace("+", "-").Replace("/", "_").TrimEnd('=');
-    }
-
-    private static void OpenBrowser(string url)
+    private static Task<bool> OpenBrowserAsync(string url)
     {
         try
         {
-            if (OperatingSystem.IsWindows())
-                System.Diagnostics.Process.Start(
-                    new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
-            else if (OperatingSystem.IsMacOS())
-                System.Diagnostics.Process.Start("open", url);
-            else
-                System.Diagnostics.Process.Start("xdg-open", url);
+            if (Godot.OS.GetThreadCallerId() == Godot.OS.GetMainThreadId())
+            {
+                return Task.FromResult(ModHelper.OpenLink(url));
+            }
+
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Godot.Callable.From(() =>
+            {
+                try
+                {
+                    tcs.TrySetResult(ModHelper.OpenLink(url));
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"[SlayTheRelicsExporter] Failed to open browser link: {ex.Message}");
+                    tcs.TrySetResult(false);
+                }
+            }).CallDeferred();
+            return tcs.Task;
         }
         catch (Exception ex)
         {
             Log.Warn($"[SlayTheRelicsExporter] Failed to open browser: {ex.Message}");
-            Log.Info($"[SlayTheRelicsExporter] Please open manually: {url}");
+            return Task.FromResult(false);
         }
     }
 
     private static string GetIndexHtml(string state)
     {
-        var authUrl =
-            $"https://id.twitch.tv/oauth2/authorize?response_type=code&client_id={ClientId}&redirect_uri={Uri.EscapeDataString(RedirectUri)}&scope=user%3Aread%3Afollows&state={state}";
+        var authUrl = AuthUrlBuilder.BuildAuthUrl(state);
         return $"""
                 <!DOCTYPE html>
                 <html lang="en">

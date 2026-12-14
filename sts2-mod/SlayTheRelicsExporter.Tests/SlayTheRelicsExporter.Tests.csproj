@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../SlayTheRelicsExporter/src/AuthUrlBuilder.cs" Link="AuthUrlBuilder.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/Config.cs" Link="Config.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/DreadBossBuffs.cs" Link="DreadBossBuffs.cs" />
     <Compile Include="../SlayTheRelicsExporter/src/InlineImageReplacer.cs" Link="InlineImageReplacer.cs" />
