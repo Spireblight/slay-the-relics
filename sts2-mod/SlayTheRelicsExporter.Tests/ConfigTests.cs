@@ -14,17 +14,18 @@ public sealed class StreConfigDirCollection
 public class ConfigTests : IDisposable
 {
     private readonly string _tempDir;
+    private readonly DirectoryConfigStorage _storage;
 
     public ConfigTests()
     {
         _tempDir = Path.Combine(Path.GetTempPath(), $"stre_test_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_tempDir);
-        Environment.SetEnvironmentVariable("STRE_CONFIG_DIR", _tempDir);
+        _storage = new DirectoryConfigStorage(_tempDir);
+        Config.ConfigureStorage(_storage, legacyStorage: null);
     }
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable("STRE_CONFIG_DIR", null);
+        Config.ConfigureStorage(new InMemoryConfigStorage(), legacyStorage: null);
         if (Directory.Exists(_tempDir))
             Directory.Delete(_tempDir, true);
     }
@@ -55,9 +56,8 @@ public class ConfigTests : IDisposable
     [Fact]
     public void Load_EmptyAuthToken_ReturnsFreshDefaults()
     {
-        var configDir = Path.Combine(_tempDir, "SlayTheRelicsExporter");
-        Directory.CreateDirectory(configDir);
-        var configPath = Path.Combine(configDir, "config.json");
+        Directory.CreateDirectory(_tempDir);
+        var configPath = _storage.PathFor(Config.LiveConfigFileName);
         var json = JsonSerializer.Serialize(new { Channel = "stale", AuthToken = "" });
         File.WriteAllText(configPath, json);
 
@@ -74,13 +74,12 @@ public class ConfigTests : IDisposable
         config.Channel = "newuser";
         config.AuthToken = "tok_new";
 
-        var configDir = Path.Combine(_tempDir, "SlayTheRelicsExporter");
-        if (Directory.Exists(configDir))
-            Directory.Delete(configDir, true);
+        if (Directory.Exists(_tempDir))
+            Directory.Delete(_tempDir, true);
 
         config.Save();
 
-        Assert.True(File.Exists(Path.Combine(configDir, "config.json")));
+        Assert.True(File.Exists(_storage.PathFor(Config.LiveConfigFileName)));
     }
 
     [Fact]
@@ -127,9 +126,8 @@ public class ConfigTests : IDisposable
     [Fact]
     public void Load_PreservesSettingsEvenWhenAuthTokenIsEmpty()
     {
-        var configDir = Path.Combine(_tempDir, "SlayTheRelicsExporter");
-        Directory.CreateDirectory(configDir);
-        var configPath = Path.Combine(configDir, "config.json");
+        Directory.CreateDirectory(_tempDir);
+        var configPath = _storage.PathFor(Config.LiveConfigFileName);
         var json = JsonSerializer.Serialize(new
         {
             Channel = "stale",
@@ -210,9 +208,8 @@ public class ConfigTests : IDisposable
     [Fact]
     public void Load_LegacyOrNullSeenPopups_HandlesGracefully()
     {
-        var configDir = Path.Combine(_tempDir, "SlayTheRelicsExporter");
-        Directory.CreateDirectory(configDir);
-        var configPath = Path.Combine(configDir, "config.json");
+        Directory.CreateDirectory(_tempDir);
+        var configPath = _storage.PathFor(Config.LiveConfigFileName);
         File.WriteAllText(configPath, """
         {
           "Channel": "test",

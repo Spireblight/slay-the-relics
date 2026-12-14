@@ -40,6 +40,8 @@ public class SlayTheRelicsExporterMod
 
         try
         {
+            ConfigureConfigStorage();
+
             _config = Config.Load(devMode: false);
             _client = new BackendClient(_config);
             _exporter = new StateExporter(_config);
@@ -62,6 +64,30 @@ public class SlayTheRelicsExporterMod
         catch (Exception ex)
         {
             Log.Error($"[SlayTheRelicsExporter] Failed to initialize: {ex}");
+        }
+    }
+
+    private static void ConfigureConfigStorage()
+    {
+        try
+        {
+            var modStorage = ModStorage.For("SlayTheRelicsExporter");
+            Config.ConfigureStorage(
+                new ModStorageConfigStorage(modStorage),
+                new LegacyFileConfigReader(),
+                msg => Log.Info(msg),
+                msg => Log.Warn(msg),
+                msg => Log.Error(msg));
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[SlayTheRelicsExporter] Failed to initialise ModStorage, falling back to in-memory storage: {ex}");
+            Config.ConfigureStorage(
+                new InMemoryConfigStorage(),
+                new LegacyFileConfigReader(),
+                msg => Log.Info(msg),
+                msg => Log.Warn(msg),
+                msg => Log.Error(msg));
         }
     }
 

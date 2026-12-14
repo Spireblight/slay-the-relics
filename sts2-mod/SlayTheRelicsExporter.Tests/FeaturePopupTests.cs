@@ -14,12 +14,12 @@ public class FeaturePopupTests : IDisposable
     {
         _tempDir = Path.Combine(Path.GetTempPath(), $"stre_popup_test_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_tempDir);
-        Environment.SetEnvironmentVariable("STRE_CONFIG_DIR", _tempDir);
+        Config.ConfigureStorage(new DirectoryConfigStorage(_tempDir), legacyStorage: null);
     }
 
     public void Dispose()
     {
-        Environment.SetEnvironmentVariable("STRE_CONFIG_DIR", null);
+        Config.ConfigureStorage(new InMemoryConfigStorage(), legacyStorage: null);
         if (Directory.Exists(_tempDir))
             Directory.Delete(_tempDir, true);
     }

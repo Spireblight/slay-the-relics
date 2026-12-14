@@ -58,7 +58,7 @@ A native settings panel is built into the game under **Main Menu / Settings → 
 | Stream Delay | Slider (0–10000 ms) | 150 ms | Stream encoding delay — aligns extension output with what viewers see |
 | Connect with Twitch | Button | — | Triggers Twitch OAuth flow, with live connection status indicator |
 
-Settings and credentials are automatically saved to `%AppData%/SlayTheRelicsExporter/config.json`.
+- Settings and credentials are persisted inside the game's isolated `ModStorage` folder (`user://<platform>/<userId>/mod_data/slaytherelicsexporter-.../data/config.json`). Existing configurations from `%AppData%/SlayTheRelicsExporter/config.json` (and `config.dev.json`) are migrated automatically on first launch using non-destructive, checksum-verified copy-on-miss so legacy files remain untouched.
 
 ## Notes
 
