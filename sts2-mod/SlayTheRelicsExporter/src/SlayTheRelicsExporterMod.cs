@@ -36,7 +36,7 @@ public class SlayTheRelicsExporterMod
 
     public static void Initialize()
     {
-        Log.Info("[SlayTheRelicsExporter] Initializing v2.8.0");
+        Log.Info("[SlayTheRelicsExporter] Initializing v2.9.0");
 
         try
         {
