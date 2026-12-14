@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -85,7 +84,7 @@ internal static class RelicStatsManager
     private static WeakReference<NRunHistory>? _activeRunHistoryScreen;
     private static RunHistory? _currentDisplayedRunHistory;
     private static RunHistoryPlayer? _currentDisplayedRunHistoryPlayer;
-    private static string? _sessionHistoryDir;
+    private static (ISaveStore SaveStore, string HistoryPath)? _sessionHistoryStore;
     private static CancellationTokenSource? _preloadCts;
     private static RunHistory? _preloadHistory;
     private static Task? _preloadTask;
@@ -206,7 +205,7 @@ internal static class RelicStatsManager
         _activeRunHistoryScreen = screen != null ? new WeakReference<NRunHistory>(screen) : null;
         if (screen != null)
         {
-            _sessionHistoryDir = TryResolveHistoryDirPath();
+            _sessionHistoryStore = TryResolveHistoryStore();
         }
     }
 
@@ -220,7 +219,7 @@ internal static class RelicStatsManager
             _activeRunHistoryScreen = null;
             _currentDisplayedRunHistory = null;
             _currentDisplayedRunHistoryPlayer = null;
-            _sessionHistoryDir = null;
+            _sessionHistoryStore = null;
         }
     }
 
@@ -241,20 +240,29 @@ internal static class RelicStatsManager
         _currentDisplayedRunHistoryPlayer = player;
     }
 
-    private static string? TryResolveHistoryDirPath()
+    private static (ISaveStore SaveStore, string HistoryPath)? TryResolveHistoryStore()
     {
         try
         {
-            string scopedUserPath = SaveManager.Instance.GetProfileScopedPath(
-                Path.Combine(UserDataPathProvider.SavesDir, "history"));
-            return ProjectSettings.GlobalizePath(scopedUserPath);
+            if (SaveManagerRunHistoryField?.GetValue(SaveManager.Instance) is not RunHistorySaveManager historyManager)
+                return null;
+
+            var saveStore = RunHistorySaveStoreField?.GetValue(historyManager) as ISaveStore;
+            string? historyPath = RunHistoryPathProp?.GetValue(historyManager) as string;
+            if (saveStore == null || string.IsNullOrEmpty(historyPath))
+                return null;
+
+            return (saveStore, historyPath);
         }
         catch (Exception ex)
         {
-            Log.Warn($"[SlayTheRelicsExporter] Could not resolve run history directory: {ex.Message}");
+            Log.Warn($"[SlayTheRelicsExporter] Could not resolve run history store: {ex.Message}");
             return null;
         }
     }
+
+    private static string CombineSavePath(string dir, string fileName) =>
+        $"{dir.TrimEnd('/', '\\')}/{fileName}";
 
     private static void CancelPreload()
     {
@@ -279,33 +287,40 @@ internal static class RelicStatsManager
     {
         CancelPreload();
 
-        string? historyDir = _sessionHistoryDir ?? TryResolveHistoryDirPath();
-        if (string.IsNullOrEmpty(historyDir))
+        var resolved = _sessionHistoryStore ?? TryResolveHistoryStore();
+        if (resolved == null)
             return;
 
-        string fullPath = Path.Combine(historyDir, $"{history.StartTime}.run");
+        var (saveStore, historyPath) = resolved.Value;
+        string fileName = $"{history.StartTime}.run";
+        string filePath = CombineSavePath(historyPath, fileName);
         var cts = new CancellationTokenSource();
         var ct = cts.Token;
         _preloadCts = cts;
         _preloadHistory = history;
-        _preloadTask = Task.Run(() => PreloadRunHistoryStatsWorkerAsync(history, fullPath, ct), ct);
+        _preloadTask = Task.Run(() => PreloadRunHistoryStatsWorkerAsync(history, saveStore, filePath, fileName, ct), ct);
     }
 
-    private static async Task PreloadRunHistoryStatsWorkerAsync(RunHistory history, string fullPath, CancellationToken ct)
+    private static async Task PreloadRunHistoryStatsWorkerAsync(
+        RunHistory history,
+        ISaveStore saveStore,
+        string filePath,
+        string fileName,
+        CancellationToken ct)
     {
         try
         {
             ct.ThrowIfCancellationRequested();
-            if (!File.Exists(fullPath))
+            if (!saveStore.FileExists(filePath))
             {
                 RunHistoryStores.AddOrUpdate(history, new CachedRunHistoryStats(null));
                 return;
             }
 
-            byte[] bytes = await File.ReadAllBytesAsync(fullPath, ct).ConfigureAwait(false);
+            string? raw = await saveStore.ReadFileAsync(filePath).ConfigureAwait(false);
             ct.ThrowIfCancellationRequested();
 
-            var statsEl = SaveJsonInjector.ExtractRelicStats(bytes);
+            var statsEl = string.IsNullOrWhiteSpace(raw) ? null : SaveJsonInjector.ExtractRelicStats(raw);
             var store = statsEl != null ? RunRelicStatsStore.FromJsonElement(statsEl.Value) : null;
             RunHistoryStores.AddOrUpdate(history, new CachedRunHistoryStats(store));
         }
@@ -315,7 +330,7 @@ internal static class RelicStatsManager
         }
         catch (Exception ex)
         {
-            Log.Warn($"[SlayTheRelicsExporter] Failed to preload relic stats from {Path.GetFileName(fullPath)}: {ex.Message}");
+            Log.Warn($"[SlayTheRelicsExporter] Failed to preload relic stats from {fileName}: {ex.Message}");
         }
     }
 
@@ -328,7 +343,7 @@ internal static class RelicStatsManager
             if (saveStore == null || string.IsNullOrEmpty(historyPath))
                 return null;
 
-            string filePath = Path.Combine(historyPath, fileName);
+            string filePath = CombineSavePath(historyPath, fileName);
             if (!saveStore.FileExists(filePath))
                 return null;
 
